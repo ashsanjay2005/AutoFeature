@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoFeature · Feature engineering benchmark</title>
+  <meta name="description" content="Compare graph memory and MCP tools on ten public tabular datasets. Explore the experiments and replay their holdout scores.">
+  <link rel="stylesheet" href="style.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>AutoFeature</a>
+    <nav><a href="https://github.com/ashsanjay2005/AutoFeature/tree/main/benchmark">Method &amp; replay ↗</a><a href="results.json" download>Results ↓</a></nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow">Study 01 &nbsp; / &nbsp; Tabular ML</div>
+      <h1>Feature engineering benchmark</h1>
+      <p>Does graph memory help an agent find better features? Does giving it five MCP tools improve on a prompt loop? We tested both questions on the same data splits.</p>
+      <div class="meta" id="meta">Loading results…</div>
+    </div>
+    <div id="report" hidden>
+      <div class="toolbar">
+        <h2>Paired comparisons</h2>
+        <div class="controls">
+          <select id="task" aria-label="Filter datasets">
+            <option value="all">All datasets</option>
+            <option value="accuracy">Classification</option>
+            <option value="rmse">Regression</option>
+          </select>
+          <div class="switch" role="group" aria-label="Evaluation split">
+            <button id="holdout" aria-pressed="true">Holdout</button>
+            <button id="cv" aria-pressed="false">Validation</button>
+          </div>
+        </div>
+      </div>
+      <div id="comparisons" class="grid" aria-live="polite"></div>
+      <p class="note" id="note"></p>
+      <div class="toolbar">
+        <h2 id="scores">Dataset scores</h2>
+        <span class="note">Select a dataset to inspect its trials.</span>
+      </div>
+      <div class="table-wrap">
+        <table aria-labelledby="scores">
+          <thead><tr><th>Dataset</th><th>Metric</th><th>Raw</th><th>Loop</th><th>Loop + graph</th><th>Tools</th><th>Tools + graph</th></tr></thead>
+          <tbody id="rows"></tbody>
+          <tfoot id="summary"></tfoot>
+        </table>
+      </div>
+      <p class="note">Green scores beat raw features. Orange scores trail them. The arrows show which direction is better. W / T / L counts wins, ties and losses against raw features.</p>
+      <section id="detail" tabindex="-1" aria-label="Trial details">
+        <div class="toolbar"><h2 id="name"></h2><a id="source" rel="noopener">Dataset source ↗</a></div>
+        <p id="description"></p>
+        <div class="switch" id="arms" role="group" aria-label="Search method"></div>
+        <div id="trials" aria-live="polite"></div>
+      </section>
+      <section class="method">
+        <h2>Reading the results</h2>
+        <p>Each session proposed up to three row-level features. The loop received text and returned JSON. The tools agent could query training statistics and run the trial itself. Both saw the current best recipe. Graph access added history, SHAP values, failed attempts and unexplored columns.</p>
+        <p>Three-fold validation on the training pool selected the recipe. After every search ended, the evaluator refit the raw and selected models and scored the reserved 20%. Validation can overstate gains. One seed and three trials per search make this a pilot, and the two comparisons on each dataset share data.</p>
+        <a href="https://github.com/ashsanjay2005/AutoFeature/tree/main/benchmark">Reproduce the scores without an agent ↗</a>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

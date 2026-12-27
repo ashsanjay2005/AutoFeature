@@ -23,6 +23,12 @@ The loop only moves forward. If a feature doesn't improve the composite score, t
 
 ---
 
+## Benchmark
+
+[Explore the interactive results](https://ashsanjay2005.github.io/AutoFeature/) · [Replay from source](benchmark/README.md) · [Download the trial records](docs/results.json)
+
+Ten public datasets, four search setups and 120 agent trials. On the held-out rows, tools with graph memory disabled beat raw features on five datasets and tied on five. Across both interfaces, enabling graph memory won one paired comparison, tied ten and lost nine. This is a single-seed pilot. The table in the dashboard lets you compare those results with the validation scores used for selection.
+
 ## What it looks like
 
 **Experiment progress — scores, deltas, SHAP importance, live hypothesis tracking:**
