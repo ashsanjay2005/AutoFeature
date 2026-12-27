@@ -169,3 +169,58 @@ def test_failure_consumes_trial_and_restores_checkout(create, monkeypatch, point
     assert status["trials_left"] == 1
     assert status["consecutive_failures"] == 1
     assert status["recipe"] == [] and status["pending"] is None
+
+
+@pytest.mark.parametrize("point", ["fit", "before_ref", "after_ref"])
+def test_hard_exit_recovery(create, point):
+    """Kill a separate client without running cleanup or Python finally blocks."""
+    import subprocess
+    import sys
+
+    run = create(trials=2)
+    ident = propose(run)
+    initial = run._git("rev-parse", "HEAD")
+    code = """
+import os
+import sys
+from pathlib import Path
+from autoresearch_tabular.controller import Controller
+run = Controller(Path(sys.argv[1]))
+point = sys.argv[2]
+run.get_status()
+def score(steps):
+    if point == "fit":
+        os._exit(47)
+    return dict(cv_score=0.0, cv_std=0.0, n_features=4, composite_score=0.0)
+run.evaluation.cross_validate = score
+git = run._git
+def interrupt(*args, **kwargs):
+    if args[0] == "update-ref" and point == "before_ref":
+        os._exit(47)
+    result = git(*args, **kwargs)
+    if args[0] == "update-ref" and point == "after_ref":
+        os._exit(47)
+    return result
+run._git = interrupt
+run.run_experiment(int(sys.argv[3]))
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", code, str(run.root), point, str(ident)],
+        check=False,
+        timeout=30,
+    )
+    assert result.returncode == 47
+    resumed = Controller(run.root)
+    status = resumed.get_status()
+    assert status["trials_left"] == 1
+    assert json.loads(resumed.file.read_text()) == status["recipe"]
+    assert resumed._git("status", "--porcelain") == ""
+    assert "publish" not in MemoryGraph(run.path).graph.graph["session"]
+    if point == "fit":
+        assert resumed._git("rev-parse", "HEAD") == initial
+        assert status["recipe"] == []
+    else:
+        assert resumed._git("rev-parse", "HEAD^") == initial
+        assert len(status["recipe"]) == 1
+    resumed.run_experiment(propose(resumed))
+    assert resumed.get_status()["stop"] == "trial limit"

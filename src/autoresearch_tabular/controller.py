@@ -69,7 +69,11 @@ class Controller:
             baseline = ev.cross_validate([])
             self.repo.mkdir()
             self._git("init", "-q")
-            self._commit([], "Baseline raw features")
+            self.file.write_text("[]\n")
+            self._git("add", "--", "recipe.json")
+            self._git(
+                "commit", "-qm", "Baseline raw features", "--only", "--", "recipe.json"
+            )
             with self.mg.batch_update():
                 self.mg.populate_source_columns(ev.folds[0][0])
                 self.mg.record_experiment(
@@ -97,7 +101,7 @@ class Controller:
             )
         return self._evaluation
 
-    def _git(self, *args):
+    def _git(self, *args, stdin=None):
         # Never inherit an enclosing checkout, index, hooks, or signing policy.
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
@@ -113,14 +117,58 @@ class Controller:
                 *args,
             ],
             cwd=self.repo,
+            input=stdin,
             text=True,
             env=env,
         ).strip()
 
-    def _commit(self, steps, message):
-        self.file.write_text(json.dumps(steps, indent=2) + "\n")
-        self._git("add", "--", "recipe.json")
-        self._git("commit", "-qm", message, "--only", "--", "recipe.json")
+    def _check_repo(self):
+        git_dir = self.repo / ".git"
+        if (
+            not git_dir.is_dir()
+            or git_dir.is_symlink()
+            or self.repo.is_symlink()
+            or self.file.is_symlink()
+        ):
+            raise ValueError("Missing or unsafe candidate repository")
+
+    def _prepare_commit(self, parent, recipe, experiment):
+        # Create detached objects only. A failed graph save leaves HEAD, the
+        # index and the tracked file untouched, even if the process dies.
+        blob = self._git(
+            "hash-object", "-w", "--stdin", stdin=json.dumps(recipe, indent=2) + "\n"
+        )
+        tree = self._git("mktree", stdin=f"100644 blob {blob}\trecipe.json\n")
+        return self._git(
+            "commit-tree", tree, "-p", parent, "-m", f"Accept experiment {experiment}"
+        )
+
+    def _finish_publication(self):
+        """Complete a durable acceptance exactly once, also after a restart."""
+        if "publish" not in self.state:
+            return
+        self._check_repo()
+        parent, target = self.state["publish"]
+        head = self._git("rev-parse", "HEAD")
+        expected = {self._git("show", f"{rev}:recipe.json") for rev in (parent, target)}
+        if (
+            head not in (parent, target)
+            or self.file.read_text().strip() not in expected
+            or self._git("show", ":recipe.json") not in expected
+        ):
+            raise ValueError("Candidate checkout changed during publication")
+        if head == parent:
+            self._git("update-ref", "HEAD", target, parent)
+        self._git(
+            "restore",
+            "--source=" + target,
+            "--staged",
+            "--worktree",
+            "--",
+            "recipe.json",
+        )
+        del self.state["publish"]
+        self.mg.save()
 
     @contextmanager
     def _session(self):
@@ -129,6 +177,7 @@ class Controller:
         with self.lock:
             self.mg = MemoryGraph(self.path)
             self.state = self.mg.graph.graph["session"]
+            self._finish_publication()
             cfg = AgentConfig(**self.state["config"])
             if (
                 "final" not in self.state
@@ -263,12 +312,7 @@ class Controller:
             proposal = s["pending"]
             if not proposal or proposal["id"] != hypothesis_id:
                 raise ValueError("Provide the pending hypothesis ID")
-            if (
-                not (self.repo / ".git").is_dir()
-                or self.repo.is_symlink()
-                or self.file.is_symlink()
-            ):
-                raise ValueError("Missing or unsafe candidate repository")
+            self._check_repo()
             if (
                 self._git("status", "--porcelain")
                 or json.loads(self.file.read_text()) != s["recipe"]
@@ -277,82 +321,56 @@ class Controller:
             candidate = s["recipe"] + proposal["steps"]
             steps = [Step(**step) for step in candidate]
             head = self._git("rev-parse", "HEAD")
-            accepted_head = None
             failures = s["failures"]
             s["failures"] += 1
             s["trials"] += 1
             s["pending"] = None
             self.mg.save()  # Reserve the trial even if fitting fails.
-            try:
-                self.file.write_text(json.dumps(candidate, indent=2) + "\n")
-                ev = self.evaluation
-                result = ev.cross_validate(steps)
-                cfg = ev.config
-                prior = self.mg.get_best_experiment(cfg.is_higher_better)[
-                    "composite_score"
-                ]
-                delta = (result["composite_score"] - prior) * (
-                    1 if cfg.is_higher_better else -1
+            ev = self.evaluation
+            result = ev.cross_validate(steps)
+            cfg = ev.config
+            prior = self.mg.get_best_experiment(cfg.is_higher_better)["composite_score"]
+            delta = (result["composite_score"] - prior) * (
+                1 if cfg.is_higher_better else -1
+            )
+            kept = delta > abs(prior) * cfg.min_delta
+            # Reverted proposals reuse the same positional names on the next trial.
+            # Keep their nodes separate or they contaminate later accepted lineage.
+            names = {}
+            if not kept:
+                for i in range(len(s["recipe"]) + 1, len(steps) + 1):
+                    names[f"af_{i}"] = f"af_{i}_rejected_{hypothesis_id}"
+                for key in ("feature_shap", "feature_shap_std"):
+                    result[key] = {names.get(k, k): v for k, v in result[key].items()}
+            cols = list(ev.folds[0][0])
+            for i in range(1, len(steps) + 1):
+                cols.append(names.get(f"af_{i}", f"af_{i}"))
+            with self.mg.batch_update():
+                exp = self.mg.record_experiment(
+                    **result,
+                    delta=delta,
+                    kept=kept,
+                    description=proposal["text"] + " " + json.dumps(proposal["steps"]),
+                    features_used=cols,
                 )
-                kept = delta > abs(prior) * cfg.min_delta
-                # Reverted proposals reuse the same positional names on the next trial.
-                # Keep their nodes separate or they contaminate later accepted lineage.
-                names = {}
-                if not kept:
-                    for i in range(len(s["recipe"]) + 1, len(steps) + 1):
-                        names[f"af_{i}"] = f"af_{i}_rejected_{hypothesis_id}"
-                    for key in ("feature_shap", "feature_shap_std"):
-                        result[key] = {
-                            names.get(k, k): v for k, v in result[key].items()
-                        }
-                cols = list(ev.folds[0][0])
-                for i in range(1, len(steps) + 1):
-                    cols.append(names.get(f"af_{i}", f"af_{i}"))
-                with self.mg.batch_update():
-                    exp = self.mg.record_experiment(
-                        **result,
-                        delta=delta,
-                        kept=kept,
-                        description=proposal["text"]
-                        + " "
-                        + json.dumps(proposal["steps"]),
-                        features_used=cols,
-                    )
-                    self.mg.register_feature_set(exp, cols)
-                    for i, step in enumerate(steps, 1):
-                        name = names.get(f"af_{i}", f"af_{i}")
-                        sources = [
-                            names.get(c, c) for c in (step.a, step.b) if c is not None
-                        ]
-                        self.mg.register_feature(name, sources, exp)
-                    self.mg.resolve_hypothesis(hypothesis_id, exp, kept, delta)
-                    s["failures"] = 0 if kept else failures + 1
-                    if kept:
-                        self._commit(candidate, f"Accept experiment {exp}")
-                        accepted_head = self._git("rev-parse", "HEAD")
-                        s["recipe"] = candidate
-                    self.mg.update_active_feature_statuses(
-                        self.mg.get_best_experiment(cfg.is_higher_better)[
-                            "features_used"
-                        ]
-                    )
-                return dict(
-                    experiment=exp, kept=kept, cv=result["cv_score"], delta=delta
+                self.mg.register_feature_set(exp, cols)
+                for i, step in enumerate(steps, 1):
+                    name = names.get(f"af_{i}", f"af_{i}")
+                    sources = [
+                        names.get(c, c) for c in (step.a, step.b) if c is not None
+                    ]
+                    self.mg.register_feature(name, sources, exp)
+                self.mg.resolve_hypothesis(hypothesis_id, exp, kept, delta)
+                s["failures"] = 0 if kept else failures + 1
+                if kept:
+                    target = self._prepare_commit(head, candidate, exp)
+                    s["publish"] = [head, target]
+                    s["recipe"] = candidate
+                self.mg.update_active_feature_statuses(
+                    self.mg.get_best_experiment(cfg.is_higher_better)["features_used"]
                 )
-            except BaseException:
-                # A failed graph publication must not leave an unrecorded Git winner.
-                if accepted_head:
-                    self._git("update-ref", "HEAD", head, accepted_head)
-                raise
-            finally:
-                self._git(
-                    "restore",
-                    "--source=HEAD",
-                    "--staged",
-                    "--worktree",
-                    "--",
-                    "recipe.json",
-                )
+            self._finish_publication()
+            return dict(experiment=exp, kept=kept, cv=result["cv_score"], delta=delta)
 
     def finalize(self):
         """Seal a run before any final scores are read. Never expose via MCP."""
