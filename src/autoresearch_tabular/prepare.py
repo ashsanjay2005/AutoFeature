@@ -276,14 +276,18 @@ def create_random_splits(
         X, y, test_size=0.2, random_state=random_seed,
         stratify=y if is_classification else None,
     )
-    if is_classification and y_pool.value_counts().min() < n_folds:
-        raise ValueError("Each class needs at least n_folds training rows after the holdout split")
     splitter = StratifiedKFold if is_classification else KFold
     cv = splitter(n_splits=n_folds, shuffle=True, random_state=random_seed)
     folds = [
         (X_pool.iloc[tr], X_pool.iloc[va], y_pool.iloc[tr], y_pool.iloc[va])
         for tr, va in cv.split(X_pool, y_pool if is_classification else None)
     ]
+    if is_classification:
+        # Accuracy, F1 and log loss tolerate missing validation classes.
+        # AUC validates class coverage separately when computing the metric.
+        n_classes = y.nunique()
+        if n_classes < 2 or any(train.nunique() != n_classes for _, _, train, _ in folds):
+            raise ValueError("Each training fold must contain all classes and at least two labels")
     return folds, X_test, y_test
 
 

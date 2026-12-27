@@ -74,3 +74,31 @@ def test_changed_config_reinitializes_cached_splits(tmp_path, monkeypatch, empty
     cfg = cfg.model_copy(update={"n_folds": 3})
     assert len(prepare.get_folds()) == 3
     assert len(list(tmp_path.glob("memory_graph.*.json"))) == 1
+
+
+@pytest.mark.parametrize("metric", ["accuracy", "f1", "logloss", "auc"])
+def test_rare_class_can_be_missing_from_validation_except_for_auc(metric):
+    from autoresearch_tabular.train import compute_metric
+
+    df = pd.DataFrame({"x": range(100), "y": [0] * 95 + [1] * 5})
+    with pytest.warns(UserWarning, match="least populated"):
+        folds, _, _ = prepare.create_random_splits(
+            df, "y", 5, 42, is_classification=True
+        )
+    assert all(train.nunique() == 2 for _, _, train, _ in folds)
+    val = next(val for _, _, _, val in folds if val.nunique() == 1)
+    predictions = np.zeros(len(val))
+    if metric == "auc":
+        with pytest.raises(ValueError, match="AUC"):
+            compute_metric(val, predictions, metric, n_classes=2)
+    else:
+        assert np.isfinite(compute_metric(val, predictions, metric, n_classes=2))
+
+
+def test_missing_training_class_is_rejected():
+    df = pd.DataFrame({"x": range(6), "y": [0] * 4 + [1] * 2})
+    with (
+        pytest.warns(UserWarning, match="least populated"),
+        pytest.raises(ValueError, match="training fold"),
+    ):
+        prepare.create_random_splits(df, "y", 2, 42, is_classification=True)
