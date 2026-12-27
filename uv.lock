@@ -52,6 +52,7 @@ name = "autoresearch-tabular"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "certifi" },
     { name = "dash" },
     { name = "dash-cytoscape" },
     { name = "filelock" },
@@ -73,6 +74,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "certifi", specifier = ">=2026.11.20" },
     { name = "dash", specifier = ">=2.0.0" },
     { name = "dash-cytoscape", specifier = ">=0.3.0" },
     { name = "filelock", specifier = ">=3.16" },

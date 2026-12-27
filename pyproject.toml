@@ -17,6 +17,7 @@ dependencies = [
     "dash-cytoscape>=0.3.0",
     "mcp>=1.12,<2",
     "filelock>=3.16",
+    "certifi>=2026.11.20",
 ]
 
 [project.urls]
