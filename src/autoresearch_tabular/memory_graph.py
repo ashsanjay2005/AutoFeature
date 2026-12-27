@@ -184,6 +184,7 @@ class MemoryGraph:
         signature: str,
         meta: dict[str, Any] | None = None,
         backup_on_change: bool = True,
+        results_path: Path | None = None,
     ) -> bool:
         """Ensure the on-disk graph matches the current dataset signature.
 
@@ -196,25 +197,41 @@ class MemoryGraph:
         if prior == signature:
             return False
 
-        if prior is None:
+        has_results = results_path is not None and results_path.exists()
+        if prior is None and not has_results and not self.get_experiment_history():
             self.graph.graph["dataset_signature"] = signature
             if meta is not None:
                 self.graph.graph["dataset_meta"] = meta
             self.save()
             return False
 
-        if backup_on_change and self.path.exists():
+        # Experiment IDs are local to the graph. Give its companion TSV the
+        # same archive stem before publishing a snapshot with a fresh counter.
+        archived_results = None
+        if backup_on_change:
             ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            prior_short = str(prior)[:8]
+            prior_short = str(prior)[:8] if prior else "legacy"
             backup_path = self.path.with_name(f"memory_graph.{prior_short}.{ts}.json")
-            shutil.copy2(self.path, backup_path)
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            if self.path.exists():
+                shutil.copy2(self.path, backup_path)
+            if has_results:
+                archived_results = backup_path.with_suffix(".tsv")
+                results_path.replace(archived_results)
 
-        self.graph = nx.DiGraph()
-        self._seed_relationships()
-        self.graph.graph["dataset_signature"] = signature
-        if meta is not None:
-            self.graph.graph["dataset_meta"] = meta
-        self.save()
+        previous = self.graph
+        try:
+            self.graph = nx.DiGraph()
+            self._seed_relationships()
+            self.graph.graph["dataset_signature"] = signature
+            if meta is not None:
+                self.graph.graph["dataset_meta"] = meta
+            self.save()
+        except BaseException:
+            self.graph = previous
+            if archived_results is not None:
+                archived_results.replace(results_path)
+            raise
         return True
 
     # -------------------------------------------------------------------------

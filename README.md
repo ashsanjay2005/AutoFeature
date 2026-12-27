@@ -61,7 +61,7 @@ Queries and discovery use the first training fold. The harness passes an empty t
 
 ## Why this is different
 
-**Memory compounds across sessions.** Reusing the same evaluation settings preserves history. Changing the dataset, folds, seed or feature penalty archives the previous graph in `db/` and starts a new one. This update also archives graphs from the older split protocol. It tracks which transform families win on your dataset, which columns are exhausted, which hypotheses were wrong.
+**Memory compounds across sessions.** Reusing the same evaluation settings preserves history. Changing the dataset, folds, seed or feature penalty archives the previous graph and `results.tsv` together under matching filenames in `db/`. Experiment IDs start at 1 in the new graph and results file. This update also archives graphs from the older split protocol. It tracks which transform families win on your dataset, which columns are exhausted, which hypotheses were wrong.
 
 **One file, total control.** The agent only edits `features.py`. The training harness is fixed. You always know exactly what the agent changed and why.
 

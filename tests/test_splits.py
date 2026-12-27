@@ -66,6 +66,7 @@ def test_changed_config_reinitializes_cached_splits(tmp_path, monkeypatch, empty
     cfg = AgentConfig(data_path=str(csv), target="y", metric="mae")
     for attr in ("_folds", "_config", "_X_test", "_y_test"):
         monkeypatch.setattr(prepare, attr, None)
+    monkeypatch.setattr(prepare, "PROJECT_ROOT", tmp_path)
     monkeypatch.setattr(prepare, "load_config", lambda: cfg)
     monkeypatch.setattr(prepare, "load_graph", lambda: empty_graph)
     first = prepare.get_folds()

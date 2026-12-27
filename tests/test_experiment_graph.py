@@ -96,3 +96,47 @@ def test_legacy_repair_uses_last_kept_features(empty_graph):
     assert [f["name"] for f in MemoryGraph(empty_graph.path).get_active_features()] == [
         "current"
     ]
+
+
+def test_reset_moves_results_with_graph(tmp_path, monkeypatch):
+    prepare = train.prepare
+    for attr in ("_folds", "_config", "_X_test", "_y_test"):
+        monkeypatch.setattr(prepare, attr, None)
+    monkeypatch.setattr(prepare, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(train, "PROJECT_ROOT", tmp_path)
+    results = tmp_path / "results.tsv"
+    graph = tmp_path / "db" / "memory_graph.json"
+    monkeypatch.setattr(prepare, "load_graph", lambda: MemoryGraph(graph))
+    monkeypatch.setattr(train, "load_graph", lambda: MemoryGraph(graph))
+    monkeypatch.setattr(train, "RESULTS_FILE", results)
+    csv = tmp_path / "example.csv"
+    pd.DataFrame({"x": range(100), "y": range(100)}).to_csv(csv, index=False)
+    cfg = AgentConfig(data_path=str(csv), target="y", metric="rmse", n_folds=2)
+    monkeypatch.setattr(prepare, "load_config", lambda: cfg)
+    train.run_experiment("first")
+    train.run_experiment("same protocol")
+    original = results.read_bytes()
+    cfg = cfg.model_copy(update={"feature_penalty_weight": 0.25})
+    train.run_experiment("changed penalty")
+    current = pd.read_csv(results, sep="\t")
+    assert current.experiment_id.tolist() == [1]
+    assert current.description.tolist() == ["changed penalty"]
+    (archived,) = graph.parent.glob("memory_graph.*.json")
+    assert archived.with_suffix(".tsv").read_bytes() == original
+    assert len(MemoryGraph(archived).get_experiment_history()) == 2
+
+
+def test_failed_reset_restores_results(empty_graph, tmp_path, monkeypatch):
+    empty_graph.ensure_dataset_signature("first")
+    results = tmp_path / "results.tsv"
+    results.write_text("prior runs")
+
+    def fail():
+        raise OSError("save failed")
+
+    monkeypatch.setattr(empty_graph, "save", fail)
+    with pytest.raises(OSError, match="save failed"):
+        empty_graph.ensure_dataset_signature("second", results_path=results)
+    assert results.read_text() == "prior runs"
+    assert MemoryGraph(empty_graph.path).graph.graph["dataset_signature"] == "first"
+    assert empty_graph.graph.graph["dataset_signature"] == "first"

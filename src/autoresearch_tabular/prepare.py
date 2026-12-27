@@ -350,7 +350,9 @@ def _initialize() -> None:
     if not data_path.is_absolute():
         data_path = PROJECT_ROOT / data_path
     sig, meta = _dataset_signature(_config, data_path, df)
-    reset = mg.ensure_dataset_signature(sig, meta=meta, backup_on_change=True)
+    reset = mg.ensure_dataset_signature(
+        sig, meta=meta, results_path=PROJECT_ROOT / "results.tsv"
+    )
     if reset:
         logger.info("Dataset signature changed; reset memory graph.")
     # Use the same training rows as discovery, never validation or holdout rows.
