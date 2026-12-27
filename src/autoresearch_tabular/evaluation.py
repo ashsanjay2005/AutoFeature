@@ -59,9 +59,20 @@ def transform(frame: pd.DataFrame, recipe: list[Step]) -> pd.DataFrame:
     return out
 
 
+def _apply_types(template, frame):
+    """Apply a training schema to later rows without inferring new feature types."""
+    out = frame.copy()
+    for name in template:
+        if pd.api.types.is_numeric_dtype(template[name]):
+            out[name] = pd.to_numeric(frame[name], errors="coerce").astype(float)
+        else:
+            out[name] = frame[name].astype("string")
+    return out
+
+
 def _typed_pair(training, other, categorical):
     """Learn numeric conversions on training rows only. Invalid future numbers are missing."""
-    left, right = training.copy(), other.copy()
+    left = training.copy()
     for name in training:
         if name not in categorical:
             try:
@@ -70,11 +81,9 @@ def _typed_pair(training, other, categorical):
                 pass
             else:
                 left[name] = numeric.astype(float)
-                right[name] = pd.to_numeric(other[name], errors="coerce").astype(float)
                 continue
         left[name] = training[name].astype("string")
-        right[name] = other[name].astype("string")
-    return left, right
+    return left, _apply_types(left, other)
 
 
 @dataclass
@@ -82,7 +91,6 @@ class Evaluation:
     config: AgentConfig
     folds: list[prepare.FoldData]
     test: tuple[pd.DataFrame, pd.Series]
-    pool: tuple[pd.DataFrame, pd.Series]
 
     @classmethod
     def split(cls, frame: pd.DataFrame, config: AgentConfig):
@@ -105,10 +113,9 @@ class Evaluation:
                 is_classification=config.is_classification,
             )
         # The last fold spans the entire training pool, including in temporal mode.
-        a, b, c, d = folds[-1]
-        pool = pd.concat([a, b]), pd.concat([c, d])
         if config.is_classification:
-            classes = set(pool[1])
+            _, _, train_y, val_y = folds[-1]
+            classes = set(train_y) | set(val_y)
             if not set(y) <= classes:
                 raise ValueError("Holdout contains unseen classes")
             if config.metric == "auc" and set(y) != classes:
@@ -117,7 +124,7 @@ class Evaluation:
             (*_typed_pair(train_x, val_x, config.categorical_columns), train_y, val_y)
             for train_x, val_x, train_y, val_y in folds
         ]
-        return cls(config, typed, (x, y), pool)
+        return cls(config, typed, (x, y))
 
     def _fit(self, fold, recipe, with_shap):
         x, val, y, truth = fold
@@ -157,7 +164,14 @@ class Evaluation:
         )
 
     def holdout(self, recipe: list[Step]) -> float:
-        x, y = self.pool
+        # Retain the last training schema. A nonnumeric token first seen in
+        # the final validation window must stay missing during the full refit.
+        train, val, y_train, y_val = self.folds[-1]
         test, truth = self.test
-        train_x, test_x = _typed_pair(x, test, self.config.categorical_columns)
-        return self._fit((train_x, test_x, y, truth), recipe, False)[0]
+        fold = (
+            pd.concat([train, val]),
+            _apply_types(train, test),
+            pd.concat([y_train, y_val]),
+            truth,
+        )
+        return self._fit(fold, recipe, False)[0]

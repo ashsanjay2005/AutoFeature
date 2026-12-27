@@ -224,3 +224,27 @@ run.run_experiment(int(sys.argv[3]))
         assert len(status["recipe"]) == 1
     resumed.run_experiment(propose(resumed))
     assert resumed.get_status()["stop"] == "trial limit"
+
+
+def test_temporal_refit_preserves_accepted_numeric_recipe(tmp_path, monkeypatch):
+    import math
+
+    import pandas as pd
+
+    path = tmp_path / "temporal.csv"
+    features = [str(i % 10) for i in range(100)]
+    features[70] = "unknown"  # Last validation window, outside every training fold.
+    features[90] = "missing"  # Future holdout value.
+    pd.DataFrame({"day": range(100), "reading": features, "y": range(100)}).to_csv(
+        path, index=False
+    )
+    cfg = AgentConfig(
+        data_path=str(path), target="y", date_col="day", metric="rmse", n_folds=3
+    )
+    run = Controller.create(tmp_path / "temporal", cfg, Limits(trials=1))
+    assert pd.isna(run.evaluation.folds[-1][1].loc[70, "reading"])
+    force_score(run, 0, monkeypatch)
+    assert run.run_experiment(propose(run, "reading"))["kept"]
+    result = Controller(run.root).finalize()
+    assert result["rows"] == 20 and math.isfinite(result["selected"])
+    assert Controller(run.root).finalize() == result
