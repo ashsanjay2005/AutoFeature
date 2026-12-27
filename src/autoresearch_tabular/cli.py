@@ -24,6 +24,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
+from autoresearch_tabular.config import AgentConfig
+
 __all__ = ["main"]
 
 PROJECT_ROOT = Path(__file__).parent.parent.parent
@@ -60,12 +64,13 @@ def cmd_init(args: argparse.Namespace) -> None:
             cwd=PROJECT_ROOT, check=True, capture_output=True,
         )
         result = subprocess.run(
-            ["git", "diff", "--cached", "--quiet"],
+            ["git", "diff", "--cached", "--quiet", "--", FEATURES_GIT_PATH, ".gitignore"],
             cwd=PROJECT_ROOT, capture_output=True,
         )
         if result.returncode != 0:
             subprocess.run(
-                ["git", "commit", "-m", "baseline: initial features.py (passthrough)"],
+                ["git", "commit", "--only", "-m", "baseline: initialize feature search",
+                 "--", FEATURES_GIT_PATH, ".gitignore"],
                 cwd=PROJECT_ROOT, check=True, capture_output=True,
             )
             print("   Committed baseline features.py.")
@@ -137,7 +142,7 @@ def cmd_setup(args: argparse.Namespace) -> None:
     """Set up a new project from a user-provided CSV."""
     import pandas as pd
 
-    csv_path = Path(args.csv)
+    csv_path = Path(args.csv).expanduser().resolve()
     if not csv_path.exists():
         print(f"Error: CSV not found: {csv_path}", file=sys.stderr)
         sys.exit(1)
@@ -186,19 +191,8 @@ def cmd_setup(args: argparse.Namespace) -> None:
 
     # Write config.yaml
     print("\nWriting config.yaml ...")
-    config_text = f"""\
-data_path: {csv_path}
-target: {target}
-metric: {metric}
-date_col: null
-exclude_columns: []
-categorical_columns: []
-n_folds: 5
-random_seed: 42
-time_budget_minutes: 60
-min_delta: 0.001
-"""
-    (PROJECT_ROOT / "config.yaml").write_text(config_text)
+    config = AgentConfig(data_path=str(csv_path), target=target, metric=metric)
+    (PROJECT_ROOT / "config.yaml").write_text(yaml.safe_dump(config.model_dump(), sort_keys=False))
     print("  config.yaml written.")
 
     # Write skeleton program.md
@@ -333,7 +327,6 @@ def _write_skeleton_program_md(
 
 def cmd_status(args: argparse.Namespace) -> None:
     """Print loop status: STOP/EXPLORE/CONTINUE + totals."""
-    import yaml
     from autoresearch_tabular.memory_graph import load_graph
     from autoresearch_tabular.inspect_graph import (
         should_stop,
@@ -437,35 +430,15 @@ def cmd_query(args: argparse.Namespace) -> None:
 
 
 def _write_gitignore(gitignore: Path) -> None:
-    content = """\
-# Database and generated files
-db/
-assets/
-run.log
-
-# Dataset files (user-provided, often large)
-data/
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-.venv/
-venv/
-*.egg-info/
-.pytest_cache/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-"""
-    gitignore.write_text(content)
+    rules = ("db/", "run.log", "results.tsv", "final_features_report.md",
+             "data/", "__pycache__/", "*.pyc", ".venv/", ".pytest_cache/")
+    existing = gitignore.read_text() if gitignore.exists() else ""
+    missing = [rule for rule in rules if rule not in existing.splitlines()]
+    if missing:
+        with gitignore.open("a") as f:
+            if existing and not existing.endswith("\n"):
+                f.write("\n")
+            f.write("\n".join(missing) + "\n")
 
 
 def main() -> None:

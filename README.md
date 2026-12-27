@@ -80,17 +80,19 @@ The agent never cheats. Statistical queries are rate-limited and run only on tra
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/PranavBedi11/AutoFeaTune.git
-cd AutoFeaTune
+git clone https://github.com/ashsanjay2005/AutoFeature.git
+cd AutoFeature
 uv sync
 ```
 
 ### 2. Try the demo (optional)
 
-This downloads the California Housing dataset and wires up everything automatically — good for a first run.
+Run this in a fresh clone. The demo downloads California Housing and replaces `config.yaml` and `program.md`. It keeps your current `features.py`, which starts as a passthrough.
 
 ```bash
 uv run autoresearch demo
+uv run autoresearch discover
+uv run python -m autoresearch_tabular.train --description "baseline: passthrough"
 ```
 
 ### 3. Set up your own dataset
@@ -102,7 +104,7 @@ Edit `config.yaml` to point at your CSV, set the target column and metric. Then 
 uv run autoresearch setup data/my_data.csv
 ```
 
-### 4. Initialize (Optinal skipping to step 5 and letting the AI agent figure it out also works) 
+### 4. Initialize (optional if using the wizard)
 
 ```bash
 uv run autoresearch init       # sets up git ratchet + memory graph
