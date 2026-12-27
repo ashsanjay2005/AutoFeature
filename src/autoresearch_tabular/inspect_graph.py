@@ -576,7 +576,7 @@ def repair_graph(mg) -> bool:
     )
     for i in range(1, len(kept)):
         curr, prev = f"exp_{kept[i]['exp_id']}", f"exp_{kept[i-1]['exp_id']}"
-        if G.has_node(curr) and G.has_node(prev) and not G.has_edge(curr, prev):
+        if G.get_edge_data(curr, prev, {}).get("rel") != "IMPROVED_OVER":
             G.add_edge(curr, prev, rel="IMPROVED_OVER")
             changed = True
 
@@ -602,6 +602,14 @@ def repair_graph(mg) -> bool:
                 G.add_edge(feat_node, node_id, rel="USED_IN")
                 changed = True
 
+    if kept and "features_used" in kept[-1]:
+        active = set(kept[-1]["features_used"])
+        for _, feature in G.nodes(data=True):
+            if feature.get("node_type") == "Feature":
+                status = "active" if feature.get("name") in active else "inactive"
+                if feature.get("status") != status:
+                    feature["status"] = status
+                    changed = True
     if changed:
         mg.save()
     return changed

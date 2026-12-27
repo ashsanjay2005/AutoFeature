@@ -24,6 +24,9 @@ from __future__ import annotations
 import json
 import logging
 import shutil
+from contextlib import contextmanager
+from copy import deepcopy
+from tempfile import NamedTemporaryFile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -164,6 +167,7 @@ class MemoryGraph:
 
     def __init__(self, path: Path = DEFAULT_GRAPH_PATH) -> None:
         self.path = path
+        self._batching = False
         self.graph: nx.DiGraph = nx.DiGraph()
         if path.exists():
             self._load()
@@ -200,15 +204,13 @@ class MemoryGraph:
             return False
 
         if backup_on_change and self.path.exists():
-            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             prior_short = str(prior)[:8]
             backup_path = self.path.with_name(f"memory_graph.{prior_short}.{ts}.json")
-            try:
-                shutil.move(str(self.path), str(backup_path))
-            except Exception:
-                pass
+            shutil.copy2(self.path, backup_path)
 
         self.graph = nx.DiGraph()
+        self._seed_relationships()
         self.graph.graph["dataset_signature"] = signature
         if meta is not None:
             self.graph.graph["dataset_meta"] = meta
@@ -219,16 +221,43 @@ class MemoryGraph:
     # Persistence
     # -------------------------------------------------------------------------
 
+    @contextmanager
+    def batch_update(self):
+        """Publish all changes for one experiment together, or roll them back."""
+        if self._batching:
+            raise RuntimeError("Nested graph updates are not supported")
+        previous = deepcopy(self.graph)
+        self._batching = True
+        try:
+            yield
+            self._batching = False
+            self.save()
+        except BaseException:
+            self.graph = previous
+            raise
+        finally:
+            self._batching = False
+
     def save(self) -> None:
-        """Persist the graph to JSON."""
+        """Replace the snapshot only after the complete JSON has been written."""
+        if self._batching:
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         data = nx.node_link_data(self.graph)
-        with open(self.path, "w") as f:
-            json.dump(data, f, indent=2, default=str)
+        temp = NamedTemporaryFile(mode="w", dir=self.path.parent, delete=False)
+        try:
+            with temp:
+                json.dump(data, temp, indent=2, default=str)
+            Path(temp.name).replace(self.path)
+        finally:
+            Path(temp.name).unlink(missing_ok=True)
 
     def _load(self) -> None:
         with open(self.path) as f:
             data = json.load(f)
+        edge_key = next(k for k in ("edges", "links") if k in nx.node_link_data(nx.DiGraph()))
+        if edge_key not in data:
+            data[edge_key] = data.pop("links" if edge_key == "edges" else "edges")
         self.graph = nx.node_link_graph(data, directed=True, multigraph=False)
 
     # -------------------------------------------------------------------------

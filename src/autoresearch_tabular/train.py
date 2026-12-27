@@ -332,26 +332,28 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
         "metric": metric_name,
     }
 
-    exp_id = mg.record_experiment(
-        cv_score=cv_score,
-        cv_std=cv_std,
-        delta=delta,
-        n_features=n_features,
-        composite_score=composite_score,
-        kept=kept,
-        description=experiment_description,
-        features_used=feature_columns,
-        feature_shap=feature_shap,
-        feature_shap_std=feature_shap_std,
-    )
-    results["experiment_id"] = exp_id
+    with mg.batch_update():
+        exp_id = mg.record_experiment(
+            cv_score=cv_score,
+            cv_std=cv_std,
+            delta=delta,
+            n_features=n_features,
+            composite_score=composite_score,
+            kept=kept,
+            description=experiment_description,
+            features_used=feature_columns,
+            feature_shap=feature_shap,
+            feature_shap_std=feature_shap_std,
+        )
+        results["experiment_id"] = exp_id
 
-    _register_features(exp_id, feature_columns)
-    _register_feature_set(exp_id, feature_columns)
-    _register_correlations(feature_columns, X_train_eng)
-    if kept:
-        _register_outperforms(mg, exp_id, feature_columns, is_higher_better)
-        mg.update_active_feature_statuses(feature_columns)
+        _register_features(mg, exp_id, feature_columns)
+        mg.register_feature_set(exp_id, feature_columns)
+        _register_correlations(mg, feature_columns, X_train_eng)
+        if kept:
+            _register_outperforms(mg, exp_id, feature_columns, is_higher_better)
+        active = feature_columns if kept else best_exp["features_used"]
+        mg.update_active_feature_statuses(active)
     _append_to_results_tsv(results)
 
     # Print parseable metric line for the agent to read
@@ -360,7 +362,7 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
     return results
 
 
-def _register_features(exp_id: int, feature_columns: list[str]) -> None:
+def _register_features(mg: MemoryGraph, exp_id: int, feature_columns: list[str]) -> None:
     """Parse features.py with AST and register Feature + DERIVED_FROM nodes.
 
     Finds all DataFrame column assignments (df['col'] = ...) and the source
@@ -450,29 +452,13 @@ def _register_features(exp_id: int, feature_columns: list[str]) -> None:
 
     # Only register features actually present in the engineered output
     feature_set = set(feature_columns)
-    mg = load_graph()
     for name, sources in assigned.items():
         if name in feature_set:
-            try:
-                mg.register_feature(name, sources, exp_id, save=False)
-            except Exception as e:
-                logger.debug("Feature registration skipped for %s: %s", name, e)
-    if assigned:
-        mg.save()
-
-
-def _register_feature_set(exp_id: int, feature_columns: list[str]) -> None:
-    """Register Feature → Experiment edges for an experiment."""
-    mg = load_graph()
-    try:
-        mg.register_feature_set(exp_id, feature_columns)
-    except Exception:
-        # Non-fatal: graph utility should not break training runs.
-        return
+            mg.register_feature(name, sources, exp_id, save=False)
 
 
 def _register_correlations(
-    feature_columns: list[str], X_train_eng: pd.DataFrame
+    mg: MemoryGraph, feature_columns: list[str], X_train_eng: pd.DataFrame
 ) -> None:
     """Register CORRELATED_WITH edges for highly correlated feature pairs.
 
@@ -483,7 +469,6 @@ def _register_correlations(
     if len(feature_columns) < 2:
         return
     try:
-        mg = load_graph()
         # Ensure the relationship type is registered.
         mg.register_relationship_type(
             rel_type="CORRELATED_WITH",
@@ -500,7 +485,7 @@ def _register_correlations(
         for i, col_a in enumerate(corr.columns):
             for col_b in corr.columns[i + 1 :]:
                 r = corr.loc[col_a, col_b]
-                if abs(r) > 0.8:
+                if abs(r) > 0.8 and not mg.graph.has_edge(f"feat_{col_a}", f"feat_{col_b}"):
                     mg.add_edge_typed(
                         f"feat_{col_a}",
                         f"feat_{col_b}",
@@ -508,9 +493,8 @@ def _register_correlations(
                         save=False,
                         correlation=round(float(r), 4),
                     )
-        mg.save()
     except Exception:
-        return
+        logger.warning("Could not register correlations", exc_info=True)
 
 
 def _register_outperforms(
@@ -546,6 +530,10 @@ def _register_outperforms(
                 continue
             other_score = e.get("composite_score", 0)
             other_node = f"exp_{e['exp_id']}"
+            # A DiGraph can only store one relation per pair. Preserve the
+            # chronological IMPROVED_OVER edge to the immediate predecessor.
+            if mg.graph.has_edge(current_node, other_node):
+                continue
             if is_higher_better and current_score > other_score:
                 mg.add_edge_typed(
                     current_node, other_node, "OUTPERFORMS",
@@ -556,9 +544,8 @@ def _register_outperforms(
                     current_node, other_node, "OUTPERFORMS",
                     save=False, overlap=len(overlap),
                 )
-        mg.save()
     except Exception:
-        return
+        logger.warning("Could not register outperformance", exc_info=True)
 
 
 def _compute_fold_shap(model: Any, X_val_clean: pd.DataFrame) -> dict[str, float]:
