@@ -50,7 +50,7 @@ def engineer_features(
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 ```
 
-- Fit ALL transforms on `X_train`/`y_train` only. `y_val` and `y_test` do not exist.
+- Fit all transforms on `X_train` and `y_train` only. During search, `X_test` is an empty frame with the input columns. Handle zero rows and preserve indexes and a consistent feature schema across folds.
 - Target-aware features on **training rows**: OOF encoding (KFold inner split — each row's stat computed from the *other* inner folds, never its own target).
 - Target-aware features on **val/test rows**: map using full training statistics.
 - Return `(X_train_eng, X_val_eng, X_test_eng)`. Only `numpy`, `pandas`, `sklearn`.

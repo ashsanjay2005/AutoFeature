@@ -28,6 +28,7 @@ import numpy as np
 import pandas as pd
 import json
 from hashlib import sha256
+from sklearn.preprocessing import LabelEncoder
 from sklearn.model_selection import KFold, StratifiedKFold, train_test_split
 
 from autoresearch_tabular.config import AgentConfig, load_config
@@ -190,6 +191,19 @@ def detect_column_types(
 # ---------------------------------------------------------------------------
 # Splitting strategies
 # ---------------------------------------------------------------------------
+
+
+def encode_classes(y_train: pd.Series, y_val: pd.Series | None = None):
+    """Fit consecutive XGBoost class IDs using training labels only."""
+    encoder = LabelEncoder().fit(y_train)
+    if len(encoder.classes_) < 2:
+        raise ValueError("Classification needs at least two classes in each training fold")
+    encoded = pd.Series(encoder.transform(y_train), index=y_train.index)
+    if y_val is None:
+        return encoded
+    if not y_val.isin(encoder.classes_).all():
+        raise ValueError("Validation contains classes absent from this training window")
+    return encoded, pd.Series(encoder.transform(y_val), index=y_val.index)
 
 
 def create_temporal_splits(
@@ -357,8 +371,7 @@ def get_folds() -> list[FoldData]:
 def get_test_set() -> tuple[pd.DataFrame, pd.Series]:
     """Return the held-out test set.
 
-    The agent passes X_test through engineer_features() but never scores it.
-    This function is called by train.py only for the engineering passthrough.
+    Reserved for final evaluation outside the feature search.
 
     Returns:
         Tuple of (X_test, y_test).
