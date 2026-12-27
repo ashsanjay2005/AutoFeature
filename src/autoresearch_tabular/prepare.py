@@ -13,7 +13,7 @@ Responsibilities:
 
 Design:
     - Temporal splits when date_col is set (train on past, val on future)
-    - Random stratified splits when date_col is null
+    - Random splits when date_col is null, stratified for classification
     - Hold-out test set is NEVER scored by the agent
     - Module-level state is initialized once on first get_folds() call
 """
@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 import json
 from hashlib import sha256
-from sklearn.model_selection import StratifiedKFold, train_test_split
+from sklearn.model_selection import KFold, StratifiedKFold, train_test_split
 
 from autoresearch_tabular.config import AgentConfig, load_config
 from autoresearch_tabular.memory_graph import load_graph
@@ -126,6 +126,9 @@ def _dataset_signature(config: AgentConfig, data_path: Path, df: pd.DataFrame) -
         "data_path": str(data_path),
         "target": config.target,
         "metric": config.metric,
+        "split_version": 2,
+        "n_folds": config.n_folds,
+        "random_seed": config.random_seed,
         "date_col": config.date_col,
         "exclude_columns": list(config.exclude_columns or []),
         "categorical_columns": list(config.categorical_columns or []),
@@ -200,7 +203,7 @@ def create_temporal_splits(
 
     Strategy: expanding window — each fold uses all data up to the
     validation boundary as training, the next chunk as validation.
-    Last 20% of data (chronologically) is held out as the test set.
+    Approximately the last 20% of rows is held out as the test set.
 
     Args:
         df: Full DataFrame including target.
@@ -212,38 +215,36 @@ def create_temporal_splits(
     Returns:
         Tuple of (folds, X_test, y_test).
     """
-    df_sorted = df.sort_values(date_col).reset_index(drop=True)
-    n = len(df_sorted)
-    test_start = int(n * 0.8)
-    df_train_pool = df_sorted.iloc[:test_start].copy()
-    df_test = df_sorted.iloc[test_start:].copy()
+    dates = df[date_col]
+    if not pd.api.types.is_numeric_dtype(dates):
+        dates = pd.to_datetime(dates, format="mixed", utc=True, errors="raise")
+    if dates.isna().any():
+        raise ValueError(f"Missing timestamps in {date_col}")
 
-    feature_cols = [c for c in df.columns if c != target]
-    X_test = df_test[feature_cols]
-    y_test = df_test[target]
-
-    n_train_pool = len(df_train_pool)
-    chunk_size = n_train_pool // (n_folds + 1)
+    # Keep the original column values for feature engineering. Move each
+    # boundary to the start of a time group and reserve a group for every split.
+    groups, unique = pd.factorize(dates, sort=True)
+    if len(unique) < n_folds + 2:
+        raise ValueError(f"Temporal evaluation needs at least {n_folds + 2} distinct timestamps")
+    ordered = df.iloc[np.argsort(groups, kind="stable")].reset_index(drop=True)
+    starts = np.r_[0, np.cumsum(np.bincount(groups))[:-1]]
+    cutoff = int(np.argmin(np.abs(starts - len(df) * 0.8)))
+    cutoff = max(n_folds + 1, cutoff)
+    test_start = starts[cutoff]
+    X, y = ordered.drop(columns=target), ordered[target]
 
     folds: list[FoldData] = []
-    for i in range(n_folds):
-        train_end = chunk_size * (i + 1)
-        val_start = train_end
-        val_end = min(train_end + chunk_size, n_train_pool)
-        if val_end <= val_start:
-            break
-        fold_train = df_train_pool.iloc[:train_end]
-        fold_val = df_train_pool.iloc[val_start:val_end]
-        folds.append(
-            (
-                fold_train[feature_cols],
-                fold_val[feature_cols],
-                fold_train[target],
-                fold_val[target],
-            )
-        )
-
-    return folds, X_test, y_test
+    boundaries = [0]
+    for i in range(1, n_folds + 1):
+        desired = test_start * i // (n_folds + 1)
+        boundary = int(np.searchsorted(starts, desired))
+        boundary = min(max(boundaries[-1] + 1, boundary), cutoff - (n_folds + 1 - i))
+        boundaries.append(boundary)
+    boundaries.append(cutoff)
+    for start_group, end_group in zip(boundaries[1:-1], boundaries[2:], strict=True):
+        start, end = starts[start_group], starts[end_group]
+        folds.append((X.iloc[:start], X.iloc[start:end], y.iloc[:start], y.iloc[start:end]))
+    return folds, X.iloc[test_start:], y.iloc[test_start:]
 
 
 def create_random_splits(
@@ -251,58 +252,23 @@ def create_random_splits(
     target: str,
     n_folds: int,
     random_seed: int,
+    *,
+    is_classification: bool,
 ) -> SplitResult:
-    """Create random stratified train/val splits.
-
-    Holds out 20% as test set, then creates n_folds stratified folds
-    on the remaining 80%. Regression targets are binned into quantiles
-    for stratification.
-
-    Args:
-        df: Full DataFrame including target.
-        target: Name of target column.
-        n_folds: Number of cross-validation folds.
-        random_seed: Random seed for reproducibility.
-
-    Returns:
-        Tuple of (folds, X_test, y_test).
-    """
-    feature_cols = [c for c in df.columns if c != target]
-    X = df[feature_cols]
-    y = df[target]
-
-    if pd.api.types.is_numeric_dtype(y) and y.nunique() > 20:
-        strat_col = pd.qcut(y, q=min(10, y.nunique()), labels=False, duplicates="drop")
-    else:
-        strat_col = y
-
-    X_train_pool, X_test, y_train_pool, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=random_seed, stratify=strat_col
+    """Hold out 20% of rows, stratifying only classification by actual labels."""
+    X, y = df.drop(columns=target), df[target]
+    X_pool, X_test, y_pool, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=random_seed,
+        stratify=y if is_classification else None,
     )
-
-    if pd.api.types.is_numeric_dtype(y_train_pool) and y_train_pool.nunique() > 20:
-        strat_train = pd.qcut(
-            y_train_pool,
-            q=min(10, y_train_pool.nunique()),
-            labels=False,
-            duplicates="drop",
-        )
-    else:
-        strat_train = y_train_pool
-
-    skf = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=random_seed)
-
-    folds: list[FoldData] = []
-    for train_idx, val_idx in skf.split(X_train_pool, strat_train):
-        folds.append(
-            (
-                X_train_pool.iloc[train_idx],
-                X_train_pool.iloc[val_idx],
-                y_train_pool.iloc[train_idx],
-                y_train_pool.iloc[val_idx],
-            )
-        )
-
+    if is_classification and y_pool.value_counts().min() < n_folds:
+        raise ValueError("Each class needs at least n_folds training rows after the holdout split")
+    splitter = StratifiedKFold if is_classification else KFold
+    cv = splitter(n_splits=n_folds, shuffle=True, random_state=random_seed)
+    folds = [
+        (X_pool.iloc[tr], X_pool.iloc[va], y_pool.iloc[tr], y_pool.iloc[va])
+        for tr, va in cv.split(X_pool, y_pool if is_classification else None)
+    ]
     return folds, X_test, y_test
 
 
@@ -320,13 +286,15 @@ def _initialize() -> None:
     """Load config, create splits, and populate memory graph. Called once."""
     global _folds, _X_test, _y_test, _config
 
-    if _folds is not None:
+    config = load_config()
+    if _folds is not None and _config == config:
         return
 
     logger.info("Initializing data pipeline ...")
     print("Initializing data pipeline ...")
 
-    _config = load_config()
+    _folds = _X_test = _y_test = None
+    _config = config
     logger.info("Config loaded: target='%s', metric='%s'", _config.target, _config.metric)
     print(f"   Config: target='{_config.target}', metric='{_config.metric}'")
 
@@ -335,6 +303,8 @@ def _initialize() -> None:
     print(f"   Dataset: {df.shape[0]} rows × {df.shape[1]} columns")
 
     target = _config.target
+    if df[target].isna().any():
+        raise ValueError("Missing target values are not supported")
     cat_cols, num_cols = detect_column_types(
         df, target, _config.categorical_columns
     )
@@ -347,14 +317,12 @@ def _initialize() -> None:
             df, target, date_col, _config.n_folds, _config.random_seed
         )
     else:
-        print("   Using random stratified splits")
+        print("   Using random splits")
         folds, X_test, y_test = create_random_splits(
-            df, target, _config.n_folds, _config.random_seed
+            df, target, _config.n_folds, _config.random_seed,
+            is_classification=_config.is_classification,
         )
 
-    _folds = folds
-    _X_test = X_test
-    _y_test = y_test
     print(f"   Created {len(folds)} folds, test set: {len(X_test)} rows")
 
     # Populate Column nodes in memory graph
@@ -366,9 +334,10 @@ def _initialize() -> None:
     reset = mg.ensure_dataset_signature(sig, meta=meta, backup_on_change=True)
     if reset:
         logger.info("Dataset signature changed; reset memory graph.")
-    feature_df = df[[c for c in df.columns if c != target]]
-    mg.populate_source_columns(feature_df)
+    # Use the same training rows as discovery, never validation or holdout rows.
+    mg.populate_source_columns(folds[0][0])
 
+    _folds, _X_test, _y_test = folds, X_test, y_test
     print("   Data pipeline initialized.\n")
 
 
