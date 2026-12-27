@@ -23,10 +23,14 @@ import argparse
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 
 from autoresearch_tabular.config import AgentConfig
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 __all__ = ["main"]
 
@@ -284,7 +288,7 @@ def _write_skeleton_program_md(
     csv_path: Path,
     target: str,
     metric: str,
-    df: "pd.DataFrame",  # type: ignore[name-defined]
+    df: pd.DataFrame,
 ) -> None:
     col_rows = "\n".join(
         f"| `{c}` | {df[c].dtype} | <!-- describe this column --> |"
