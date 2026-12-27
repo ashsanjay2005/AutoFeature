@@ -1,4 +1,6 @@
-Read this at the start of every session. Then loop until the stop condition is hit or manualy stopped.
+These instructions apply only to autonomous feature search runs. Repository maintenance and code review are separate tasks.
+
+Read this at the start of every search session. Then loop until the stop condition is hit or manualy stopped.
 
 **NEVER STOP.** Do not ask the human if you should continue — they may be asleep. Loop until `STATUS: STOP` is hit, write the final markdown report describing the features chosen, and finish. If stuck, re-read `program.md`, combine near-misses, or try a structurally different transform family entirely.
 
@@ -36,7 +38,7 @@ mg.add_edge_typed("col_V1", "col_V2", "GROUPED_WITH")
 ```
 This structural layer helps you explore systematically instead of randomly sampling.
 
-`db/memory_graph.json` accumulates permanently across sessions — every experiment appended, never reset.
+`db/memory_graph.json` accumulates permanently across sessions — evaluation setting changes archive the previous graph and start a new one.
 
 ---
 
@@ -50,20 +52,20 @@ def engineer_features(
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 ```
 
-- Fit ALL transforms on `X_train`/`y_train` only. `y_val` and `y_test` do not exist.
+- Fit all transforms on `X_train` and `y_train` only. During search, `X_test` is an empty frame with the input columns. Handle zero rows and preserve indexes and a consistent feature schema across folds.
 - Target-aware features on **training rows**: OOF encoding (KFold inner split — each row's stat computed from the *other* inner folds, never its own target).
 - Target-aware features on **val/test rows**: map using full training statistics.
 - Return `(X_train_eng, X_val_eng, X_test_eng)`. Only `numpy`, `pandas`, `sklearn`.
 - Description: `col=<...>; op=<...>; fit=train_only; reason=<...>`
 - Never repeat a description listed in FAILED PATTERNS (`--failed`).
-- Scoring: `composite = cv_score − 0.001 × n_features` (higher-is-better) or `cv_score + 0.001 × n_features` (lower-is-better). A feature must improve cv_score by ~0.1% to justify its existence.
+- Optimize the configured validation metric. The optional `feature_penalty_weight` defaults to zero. Use the harness's `kept` result to decide whether to commit.
 
 **Run a baseline pass (MANDATORY):**
 Before entering the loop, run:
 ```bash
 uv run python -m autoresearch_tabular.train --description "baseline: passthrough"
 ```
-Ensure `src/autoresearch_tabular/features.py` is unmodified. This establishes the baseline `cv_score` so `+0.000` delta starts from the raw accuracy. Keep this experiment (`git add src/autoresearch_tabular/features.py && git commit -m "baseline: passthrough"`).
+Ensure `src/autoresearch_tabular/features.py` is unmodified. This establishes the baseline `cv_score` so `+0.000` delta starts from the raw accuracy. `init` already tracks the initial file. If the baseline has already been recorded for this dataset and evaluation configuration, resume from the last accepted transform.
 
 ---
 
@@ -151,12 +153,11 @@ mg.resolve_hypothesis(<hyp_id>, experiment_id=<exp_id>, kept=<True/False>, actua
 "
 ```
 
-**`kept=True`** — commit as the new rolling best (amend keeps a single "best" commit):
+**`kept=True`** — commit just the accepted transform on your experiment branch.
 ```bash
 git add src/autoresearch_tabular/features.py
-git commit --amend -m "best: <description>"
+git commit --only -m "best: <description>" -- src/autoresearch_tabular/features.py
 ```
-> First experiment ever in a fresh repo (nothing to amend): use `git commit -m "best: <description>"` instead.
 
 **`kept=False`** — restore from HEAD (always the last kept experiment):
 ```bash

@@ -215,15 +215,7 @@ def get_shap_ranking(
             best = max(kept, key=lambda x: x.get("composite_score", 0.0))
         else:
             best = min(kept, key=lambda x: x.get("composite_score", float("inf")))
-        if best and best.get("feature_shap"):
-            exp = best
-        else:
-            all_exps = sorted(
-                _nodes_of_type(G, "Experiment"),
-                key=lambda x: x.get("exp_id", 0),
-                reverse=True,
-            )
-            exp = next((e for e in all_exps if e.get("feature_shap")), {})
+        exp = best
 
     shap = exp.get("feature_shap", {})
     shap_std = exp.get("feature_shap_std", {})
@@ -576,7 +568,7 @@ def repair_graph(mg) -> bool:
     )
     for i in range(1, len(kept)):
         curr, prev = f"exp_{kept[i]['exp_id']}", f"exp_{kept[i-1]['exp_id']}"
-        if G.has_node(curr) and G.has_node(prev) and not G.has_edge(curr, prev):
+        if G.get_edge_data(curr, prev, {}).get("rel") != "IMPROVED_OVER":
             G.add_edge(curr, prev, rel="IMPROVED_OVER")
             changed = True
 
@@ -602,6 +594,14 @@ def repair_graph(mg) -> bool:
                 G.add_edge(feat_node, node_id, rel="USED_IN")
                 changed = True
 
+    if kept and "features_used" in kept[-1]:
+        active = set(kept[-1]["features_used"])
+        for _, feature in G.nodes(data=True):
+            if feature.get("node_type") == "Feature":
+                status = "active" if feature.get("name") in active else "inactive"
+                if feature.get("status") != status:
+                    feature["status"] = status
+                    changed = True
     if changed:
         mg.save()
     return changed
@@ -840,11 +840,13 @@ def report_untried_pairs(G: nx.DiGraph) -> None:
 def report_shap(G: nx.DiGraph) -> None:
     section("SHAP IMPORTANCE  (mean absolute SHAP, averaged across folds)")
 
-    ranking = get_shap_ranking(G)
+    from autoresearch_tabular.config import load_config
+
+    ranking = get_shap_ranking(G, is_higher_better=load_config().is_higher_better)
     consensus = get_shap_consensus(G)
 
     if not ranking:
-        print("  No SHAP data recorded yet. Run at least one experiment.")
+        print("  No SHAP data for the current best experiment.")
         return
 
     print("  Current best experiment — features by mean |SHAP|:")
@@ -875,7 +877,7 @@ def report_shap(G: nx.DiGraph) -> None:
     zero = [r["feature"] for r in ranking if r["mean_shap"] == 0.0]
     if zero:
         print(f"\n  Zero-SHAP features (not used in any tree split): {zero}")
-        print("  → These add feature penalty with no model benefit — consider dropping.")
+        print("  → Consider testing a smaller feature set.")
 
     unstable = [
         r["feature"] for r in ranking

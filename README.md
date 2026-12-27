@@ -46,7 +46,7 @@ The agent loops:
   1. Read memory graph — what worked, what failed, what's untried
   2. Form a hypothesis — write it to the graph before touching any code
   3. Edit features.py — one targeted transform at a time
-  4. Train — XGBoost 5-fold CV, composite score = accuracy − 0.001 × n_features
+  4. Train — XGBoost cross-validation with an optional feature penalty
   5. Ratchet — kept? commit. dropped? revert. repeat.
 
 Stops when:
@@ -55,17 +55,17 @@ Stops when:
   • You manually intervene
 ```
 
-The agent never cheats. Statistical queries are rate-limited and run only on training data. Target-aware features use out-of-fold encoding so training rows never see their own labels.
+Queries and discovery use the first training fold. The harness passes an empty test frame during search. The agent must fit target-aware transforms out of fold. Check the generated code before relying on the results.
 
 ---
 
 ## Why this is different
 
-**Memory compounds across sessions.** The graph isn't reset between runs. It tracks which transform families win on your dataset, which columns are exhausted, which hypotheses were wrong. Session 3 is smarter than session 1.
+**Memory compounds across sessions.** Reusing the same evaluation settings preserves history. Changing the dataset, folds, seed or feature penalty archives the previous graph and `results.tsv` together under matching filenames in `db/`. Experiment IDs start at 1 in the new graph and results file. This update also archives graphs from the older split protocol. It tracks which transform families win on your dataset, which columns are exhausted, which hypotheses were wrong.
 
 **One file, total control.** The agent only edits `features.py`. The training harness is fixed. You always know exactly what the agent changed and why.
 
-**Git ratchet = no regression, ever.** `HEAD` always points to the best experiment so far. If a session crashes mid-run, you're still on solid ground.
+**Git rollback.** The agent commits accepted transforms and restores rejected ones. A better cross-validation score does not guarantee a better held-out result.
 
 **SHAP-informed pruning.** After every kept experiment, SHAP values are written to the memory graph. The agent uses them to identify dead features, high-variance features, and untapped columns — not gut instinct.
 
@@ -80,17 +80,19 @@ The agent never cheats. Statistical queries are rate-limited and run only on tra
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/PranavBedi11/AutoFeaTune.git
-cd AutoFeaTune
+git clone https://github.com/ashsanjay2005/AutoFeature.git
+cd AutoFeature
 uv sync
 ```
 
 ### 2. Try the demo (optional)
 
-This downloads the California Housing dataset and wires up everything automatically — good for a first run.
+Run this in a fresh clone. The demo downloads California Housing and replaces `config.yaml` and `program.md`. It keeps your current `features.py`, which starts as a passthrough.
 
 ```bash
 uv run autoresearch demo
+uv run autoresearch discover
+uv run python -m autoresearch_tabular.train --description "baseline: passthrough"
 ```
 
 ### 3. Set up your own dataset
@@ -102,7 +104,7 @@ Edit `config.yaml` to point at your CSV, set the target column and metric. Then 
 uv run autoresearch setup data/my_data.csv
 ```
 
-### 4. Initialize (Optinal skipping to step 5 and letting the AI agent figure it out also works) 
+### 4. Initialize (optional if using the wizard)
 
 ```bash
 uv run autoresearch init       # sets up git ratchet + memory graph
@@ -112,7 +114,7 @@ uv run autoresearch discover   # scans for hidden structure (can take 10–20 mi
 
 ### 5. Hand off to an AI agent
 
-Open your AI coding agent of choice (Claude Code, Cursor, Windsurf, etc.), skip any permission prompts so it can run autonomously, and tell it:
+Open your AI coding agent of choice (Claude Code, Cursor, Windsurf, etc.) in a dedicated checkout and tell it:
 
 > **"Follow `AGENTS.md` exactly. Do not stop until the stop condition is hit."**
 
@@ -200,15 +202,19 @@ The constraint that the agent only edits `features.py` is intentional. It makes 
 
 ## Scoring
 
-```
-Higher-is-better (accuracy, auc, f1):
-  composite = cv_score − 0.001 × n_features
+By default, the composite score equals the mean validation metric across folds.
+A candidate must improve it by more than `min_delta × abs(best_composite)`.
+The search reuses these folds, so reserve the test set for a final comparison.
 
-Lower-is-better (rmse, mae, logloss):
-  composite = cv_score + 0.001 × n_features
-```
+Set `feature_penalty_weight` to a positive cost per model column to favor smaller
+models. The cost is in metric units. The old setting of `0.001` trades 0.1
+percentage points of accuracy for each column removed. For RMSE, choose a cost
+in the units of your target. A positive penalty can accept lower raw accuracy.
 
-This forces the agent to justify every feature it adds. A transform that improves accuracy by 0.05% but adds 10 features nets zero gain. The agent has to find features that are genuinely predictive, not just correlated noise.
+```
+accuracy, auc, f1      composite = cv_score − feature_penalty_weight × n_features
+rmse, mae, logloss     composite = cv_score + feature_penalty_weight × n_features
+```
 
 ---
 

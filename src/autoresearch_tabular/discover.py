@@ -21,6 +21,7 @@ import xgboost as xgb
 from sklearn.cluster import AgglomerativeClustering
 
 from autoresearch_tabular.config import load_config
+from autoresearch_tabular.prepare import encode_classes
 from autoresearch_tabular.memory_graph import MemoryGraph, load_graph
 
 __all__ = ["run_discovery"]
@@ -98,7 +99,7 @@ def profile_columns(X_train: pd.DataFrame, mg: MemoryGraph) -> None:
 
         updates: dict[str, Any] = {}
 
-        if pd.api.types.is_numeric_dtype(X_train[col]):
+        if pd.api.types.is_numeric_dtype(X_train[col]) and not pd.api.types.is_bool_dtype(X_train[col]):
             valid = X_train[col].dropna()
             if len(valid) > 0:
                 quantiles = valid.quantile([0.05, 0.25, 0.75, 0.95]).to_dict()
@@ -176,7 +177,7 @@ def _enumerate_derived_columns(
     """
     candidates: list[dict[str, Any]] = []
     seen_exprs: set[str] = set()
-    numeric_cols = [c for c in X_train.columns if pd.api.types.is_numeric_dtype(X_train[c]) and c != target]
+    numeric_cols = [c for c in X_train.select_dtypes(include="number") if c != target]
 
     def _add_candidate(col_a: str, col_b: str, operation: str, expr: str, series: pd.Series) -> None:
         if expr in seen_exprs:
@@ -282,7 +283,7 @@ def _identify_entity_keys(
         nuniq = X_train[col].nunique()
         is_cat = (
             col in cat_from_config
-            or X_train[col].dtype == "object"
+            or pd.api.types.is_string_dtype(X_train[col].dtype)
             or X_train[col].dtype.name == "category"
             or (pd.api.types.is_integer_dtype(X_train[col]) and nuniq < 100_000)
             or (pd.api.types.is_float_dtype(X_train[col]) and nuniq < 1_000)
@@ -366,6 +367,8 @@ def _variance_scan(
             continue
 
         for expr_name, (series, node_id, is_raw) in expr_series.items():
+            if is_raw and expr_name in ek_cols:
+                continue  # A key is always constant within its own groups.
             try:
                 # Build a frame for groupby
                 tmp = pd.DataFrame({"_val": series, **{c: df[c] for c in ek_cols}})
@@ -469,20 +472,15 @@ def _compute_residual_icc(
     if not entity_keys:
         return {}
 
-    # Label-encode string targets for XGBoost
-    if not pd.api.types.is_numeric_dtype(y_train):
-        from sklearn.preprocessing import LabelEncoder
-        _le = LabelEncoder()
-        y_train = pd.Series(_le.fit_transform(y_train), index=y_train.index)
-
-    # Raw numeric features only, NaN → median
-    numeric_cols = [c for c in X_train.columns if pd.api.types.is_numeric_dtype(X_train[c])]
-    X_numeric = X_train[numeric_cols].copy()
-    medians = X_numeric.median()
-    X_numeric = X_numeric.fillna(medians)
-
-    # Replace any remaining inf
-    X_numeric = X_numeric.replace([np.inf, -np.inf], np.nan).fillna(0)
+    # The residual model only uses numeric predictors. Discovery can still
+    # return entity keys and invariants when there is no model to fit.
+    X_numeric = X_train.select_dtypes(include="number")
+    if X_numeric.empty:
+        return {}
+    X_numeric = X_numeric.replace([np.inf, -np.inf], np.nan)
+    X_numeric = X_numeric.fillna(X_numeric.median()).fillna(0)
+    if config.is_classification:
+        y_train = encode_classes(y_train)
 
     # Fit XGBoost based on task type
     is_classification = config.is_classification
@@ -525,12 +523,7 @@ def _compute_residual_icc(
     icc_results: dict[tuple[str, ...], float] = {}
     for ek in entity_keys:
         ek_cols = list(ek["columns"])
-        # Build group labels
-        if len(ek_cols) == 1:
-            group_labels = X_train[ek_cols[0]].fillna(-999).astype(str).values
-        else:
-            parts = [X_train[c].fillna(-999).astype(str) for c in ek_cols]
-            group_labels = parts[0].str.cat(parts[1:], sep="_").values
+        group_labels = X_train.groupby(ek_cols, dropna=False, observed=True).ngroup().to_numpy()
         icc = _compute_icc(residuals, group_labels)
         icc_results[ek["columns"]] = icc
 

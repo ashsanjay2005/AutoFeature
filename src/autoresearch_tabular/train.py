@@ -14,7 +14,7 @@ Responsibilities:
 
 Design decisions:
     - Agent NEVER records its own scores — only train.py writes to memory graph
-    - Composite score = cv_score - 0.001 * n_features (higher-is-better metrics)
+    - Composite score optionally penalizes feature count in metric units
     - XGBoost uses fixed hyperparameters; agent optimises features, not HP
     - Called as subprocess: uv run python -m autoresearch_tabular.train
 """
@@ -67,6 +67,7 @@ def compute_metric(
     y_true: pd.Series,
     y_pred: np.ndarray,
     metric_name: str,
+    n_classes: int | None = None,
 ) -> float:
     """Compute the evaluation metric.
 
@@ -87,17 +88,21 @@ def compute_metric(
     elif metric_name == "mae":
         return float(mean_absolute_error(y_true, y_pred))
     elif metric_name == "auc":
-        if len(np.unique(y_true)) > 2:
+        observed = len(np.unique(y_true))
+        if observed < 2 or (n_classes is not None and observed != n_classes):
+            raise ValueError("AUC requires every training class in each validation fold")
+        if observed > 2:
             return float(roc_auc_score(y_true, y_pred, multi_class="ovr", average="macro"))
         else:
             return float(roc_auc_score(y_true, y_pred))
     elif metric_name == "logloss":
-        return float(log_loss(y_true, y_pred))
+        labels = np.arange(n_classes) if n_classes else None
+        return float(log_loss(y_true, y_pred, labels=labels))
     elif metric_name == "f1":
-        if len(np.unique(y_true)) > 2:
+        if (n_classes or len(np.unique(y_true))) > 2:
             return float(f1_score(y_true, y_pred, average="weighted"))
         else:
-            return float(f1_score(y_true, y_pred))
+            return float(f1_score(y_true, y_pred, zero_division=0))
     elif metric_name == "accuracy":
         return float(accuracy_score(y_true, y_pred))
     else:
@@ -114,6 +119,7 @@ def guard_dataframe(
     fold_idx: int,
     split_name: str,
     label_encoders: dict[str, dict[Any, int]] | None = None,
+    train_medians: pd.Series | None = None,
 ) -> tuple[pd.DataFrame, dict[str, dict[Any, int]]]:
     """Apply safety guards to a DataFrame before XGBoost.
 
@@ -127,6 +133,7 @@ def guard_dataframe(
         fold_idx: Fold index (for logging).
         split_name: 'train' or 'val' (for logging and fitting/applying).
         label_encoders: Fitted encoders from train split (pass on val/test).
+        train_medians: Training fill values for validation or test rows.
 
     Returns:
         Cleaned DataFrame and updated label_encoders dict.
@@ -158,7 +165,11 @@ def guard_dataframe(
     # 3. Fill NaN with median
     nan_cols = df.columns[df.isna().any()].tolist()
     if nan_cols:
-        df[nan_cols] = df[nan_cols].fillna(df[nan_cols].median())
+        if split_name == "train":
+            train_medians = df[nan_cols].median().fillna(0)
+        elif train_medians is None:
+            raise ValueError("Missing training medians for imputation")
+        df[nan_cols] = df[nan_cols].fillna(train_medians)
 
     assert df.select_dtypes(exclude=[np.number]).empty, (
         f"Fold {fold_idx} {split_name}: non-numeric columns remain after guard!"
@@ -207,30 +218,8 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
     scores: list[float] = []
     n_features = 0
 
-    # Get test set for engineering passthrough (X_test is passed to engineer_features;
-    # test_y is never used — agent does not score the test set)
-    X_test, _ = prepare.get_test_set()
-
-    # Encode categorical target if needed
-    folds = list(folds)
-    if folds:
-        first_y = folds[0][2]
-        if (
-            first_y.dtype == "object"
-            or first_y.dtype.name in {"category", "string", "str"}
-            or first_y.dtype == "bool"
-            or not pd.api.types.is_numeric_dtype(first_y)
-        ):
-            unique_labels = np.unique(first_y.dropna())
-            unique_labels.sort()
-            target_map = {val: i for i, val in enumerate(unique_labels)}
-            for i in range(len(folds)):
-                folds[i] = (
-                    folds[i][0],
-                    folds[i][1],
-                    folds[i][2].map(target_map).astype(int),
-                    folds[i][3].map(target_map).astype(int),
-                )
+    if not folds:
+        raise ValueError("No evaluation folds available")
 
     feature_columns: list[str] = []
     fold_shap_arrays: list[dict[str, float]] = []   # one dict per fold
@@ -238,9 +227,14 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
     for fold_idx, (X_train, X_val, y_train, y_val) in enumerate(folds):
         print(f"  Fold {fold_idx + 1}/{num_folds}...")
 
-        # Engineer features — y_train passed for target-aware encoding (no leakage)
+        n_classes = None
+        if config.is_classification:
+            y_train, y_val = prepare.encode_classes(y_train, y_val)
+            n_classes = y_train.nunique()
+
+        # Keep the three-frame transform API without exposing any test rows.
         result = features_module.engineer_features(
-            X_train.copy(), X_val.copy(), X_test.copy(), y_train=y_train
+            X_train.copy(), X_val.copy(), X_train.iloc[:0].copy(), y_train=y_train.copy()
         )
 
         # Validate return type
@@ -256,13 +250,22 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
                 f"got types: {type(X_train_eng)}, {type(X_val_eng)}"
             )
 
-        n_features = X_train_eng.shape[1]
-        if not feature_columns:
-            feature_columns = list(X_train_eng.columns)
+        if not X_train_eng.index.equals(X_train.index) or not X_val_eng.index.equals(X_val.index):
+            raise ValueError("Feature transforms must preserve row order and index")
+        if X_train_eng.empty or not X_train_eng.columns.is_unique:
+            raise ValueError("Expected at least one feature and unique column names")
+        if not X_train_eng.columns.equals(X_val_eng.columns):
+            raise ValueError("Training and validation columns must match")
+        if feature_columns and feature_columns != list(X_train_eng.columns):
+            raise ValueError("Feature names and order must be consistent across folds")
+        feature_columns = list(X_train_eng.columns)
+        n_features = len(feature_columns)
 
-        # Guard
         X_train_clean, encoders = guard_dataframe(X_train_eng, fold_idx, "train")
-        X_val_clean, _ = guard_dataframe(X_val_eng, fold_idx, "val", label_encoders=encoders)
+        X_val_clean, _ = guard_dataframe(
+            X_val_eng, fold_idx, "val", label_encoders=encoders,
+            train_medians=X_train_clean.median(),
+        )
 
         # Fit XGBoost
         model = _fit_xgboost(X_train_clean, y_train, metric_name)
@@ -276,7 +279,9 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
             preds = model.predict(X_val_clean)
 
         # Score
-        score = compute_metric(y_val, preds, metric_name)
+        score = compute_metric(y_val, preds, metric_name, n_classes=n_classes)
+        if not np.isfinite(score):
+            raise ValueError(f"Fold {fold_idx + 1} produced a non-finite {metric_name}")
         scores.append(score)
         print(f"    {metric_name.upper()}: {score:.4f}")
 
@@ -293,11 +298,9 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
     # Aggregate SHAP across folds: mean and std of per-fold mean-abs values
     feature_shap, feature_shap_std = _aggregate_fold_shap(fold_shap_arrays)
 
-    # Composite score: penalise feature explosion
-    feature_penalty = 0.001 * n_features
-    composite_score = (
-        cv_score - feature_penalty if is_higher_better else cv_score + feature_penalty
-    )
+    composite_score = config.composite_score(cv_score, n_features)
+    if not np.isfinite(composite_score):
+        raise ValueError("Non-finite composite score")
 
     print(f"\nCV {metric_name.upper()}: {cv_score:.4f} ± {cv_std:.4f} (n_features={n_features})")
     print(f"Composite Score: {composite_score:.4f}")
@@ -332,26 +335,28 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
         "metric": metric_name,
     }
 
-    exp_id = mg.record_experiment(
-        cv_score=cv_score,
-        cv_std=cv_std,
-        delta=delta,
-        n_features=n_features,
-        composite_score=composite_score,
-        kept=kept,
-        description=experiment_description,
-        features_used=feature_columns,
-        feature_shap=feature_shap,
-        feature_shap_std=feature_shap_std,
-    )
-    results["experiment_id"] = exp_id
+    with mg.batch_update():
+        exp_id = mg.record_experiment(
+            cv_score=cv_score,
+            cv_std=cv_std,
+            delta=delta,
+            n_features=n_features,
+            composite_score=composite_score,
+            kept=kept,
+            description=experiment_description,
+            features_used=feature_columns,
+            feature_shap=feature_shap,
+            feature_shap_std=feature_shap_std,
+        )
+        results["experiment_id"] = exp_id
 
-    _register_features(exp_id, feature_columns)
-    _register_feature_set(exp_id, feature_columns)
-    _register_correlations(feature_columns, X_train_eng)
-    if kept:
-        _register_outperforms(mg, exp_id, feature_columns, is_higher_better)
-        mg.update_active_feature_statuses(feature_columns)
+        _register_features(mg, exp_id, feature_columns)
+        mg.register_feature_set(exp_id, feature_columns)
+        _register_correlations(mg, feature_columns, X_train_eng)
+        if kept:
+            _register_outperforms(mg, exp_id, feature_columns, is_higher_better)
+        active = feature_columns if kept else best_exp["features_used"]
+        mg.update_active_feature_statuses(active)
     _append_to_results_tsv(results)
 
     # Print parseable metric line for the agent to read
@@ -360,7 +365,7 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
     return results
 
 
-def _register_features(exp_id: int, feature_columns: list[str]) -> None:
+def _register_features(mg: MemoryGraph, exp_id: int, feature_columns: list[str]) -> None:
     """Parse features.py with AST and register Feature + DERIVED_FROM nodes.
 
     Finds all DataFrame column assignments (df['col'] = ...) and the source
@@ -450,29 +455,13 @@ def _register_features(exp_id: int, feature_columns: list[str]) -> None:
 
     # Only register features actually present in the engineered output
     feature_set = set(feature_columns)
-    mg = load_graph()
     for name, sources in assigned.items():
         if name in feature_set:
-            try:
-                mg.register_feature(name, sources, exp_id, save=False)
-            except Exception as e:
-                logger.debug("Feature registration skipped for %s: %s", name, e)
-    if assigned:
-        mg.save()
-
-
-def _register_feature_set(exp_id: int, feature_columns: list[str]) -> None:
-    """Register Feature → Experiment edges for an experiment."""
-    mg = load_graph()
-    try:
-        mg.register_feature_set(exp_id, feature_columns)
-    except Exception:
-        # Non-fatal: graph utility should not break training runs.
-        return
+            mg.register_feature(name, sources, exp_id, save=False)
 
 
 def _register_correlations(
-    feature_columns: list[str], X_train_eng: pd.DataFrame
+    mg: MemoryGraph, feature_columns: list[str], X_train_eng: pd.DataFrame
 ) -> None:
     """Register CORRELATED_WITH edges for highly correlated feature pairs.
 
@@ -483,7 +472,6 @@ def _register_correlations(
     if len(feature_columns) < 2:
         return
     try:
-        mg = load_graph()
         # Ensure the relationship type is registered.
         mg.register_relationship_type(
             rel_type="CORRELATED_WITH",
@@ -500,7 +488,7 @@ def _register_correlations(
         for i, col_a in enumerate(corr.columns):
             for col_b in corr.columns[i + 1 :]:
                 r = corr.loc[col_a, col_b]
-                if abs(r) > 0.8:
+                if abs(r) > 0.8 and not mg.graph.has_edge(f"feat_{col_a}", f"feat_{col_b}"):
                     mg.add_edge_typed(
                         f"feat_{col_a}",
                         f"feat_{col_b}",
@@ -508,9 +496,8 @@ def _register_correlations(
                         save=False,
                         correlation=round(float(r), 4),
                     )
-        mg.save()
     except Exception:
-        return
+        logger.warning("Could not register correlations", exc_info=True)
 
 
 def _register_outperforms(
@@ -546,6 +533,10 @@ def _register_outperforms(
                 continue
             other_score = e.get("composite_score", 0)
             other_node = f"exp_{e['exp_id']}"
+            # A DiGraph can only store one relation per pair. Preserve the
+            # chronological IMPROVED_OVER edge to the immediate predecessor.
+            if mg.graph.has_edge(current_node, other_node):
+                continue
             if is_higher_better and current_score > other_score:
                 mg.add_edge_typed(
                     current_node, other_node, "OUTPERFORMS",
@@ -556,9 +547,8 @@ def _register_outperforms(
                     current_node, other_node, "OUTPERFORMS",
                     save=False, overlap=len(overlap),
                 )
-        mg.save()
     except Exception:
-        return
+        logger.warning("Could not register outperformance", exc_info=True)
 
 
 def _compute_fold_shap(model: Any, X_val_clean: pd.DataFrame) -> dict[str, float]:

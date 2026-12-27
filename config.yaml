@@ -85,3 +85,7 @@ time_budget_minutes: 45
 # 0.005 = must improve by at least 0.5% (stricter — fewer experiments kept)
 # 0.0   = keep any positive improvement, even noise (not recommended)
 min_delta: 0.001
+
+# Optional cost per feature, in the metric's native units.
+# Leave at zero to select on CV alone. Set to 0.001 for the old tradeoff.
+feature_penalty_weight: 0.0
