@@ -42,7 +42,9 @@ class Controller:
         )
         if config.time_budget_minutes <= 0:
             raise ValueError("Time budget must be positive")
-        if self.root.exists() and any(self.root.iterdir()):
+        if self.root.exists() and any(
+            p.name != "run.lock" for p in self.root.iterdir()
+        ):
             raise ValueError("Use a new or empty run directory")
         self.root.mkdir(parents=True, exist_ok=True)
         with self.lock:
@@ -61,16 +63,17 @@ class Controller:
                 "sealed": False,
                 "source": self._fingerprint(config),
             }
+            ev = self.evaluation
+            if any(c.startswith("af_") for c in ev.folds[0][0]):
+                raise ValueError("Input names starting with af_ are reserved")
+            baseline = ev.cross_validate([])
             self.repo.mkdir()
             self._git("init", "-q")
             self._commit([], "Baseline raw features")
             with self.mg.batch_update():
-                ev = self.evaluation
-                if any(c.startswith("af_") for c in ev.folds[0][0]):
-                    raise ValueError("Input names starting with af_ are reserved")
                 self.mg.populate_source_columns(ev.folds[0][0])
                 self.mg.record_experiment(
-                    **ev.cross_validate([]),
+                    **baseline,
                     kept=True,
                     delta=0,
                     description="Raw baseline",
@@ -89,7 +92,9 @@ class Controller:
     def evaluation(self):
         if self._evaluation is None:
             cfg = AgentConfig(**self.state["config"])
-            self._evaluation = Evaluation.split(load_dataset(cfg), cfg)
+            self._evaluation = Evaluation.split(
+                load_dataset(cfg, raw_predictors=True), cfg
+            )
         return self._evaluation
 
     def _git(self, *args):
@@ -232,10 +237,9 @@ class Controller:
                 raise ValueError("Give a short hypothesis and one to three steps")
             if not 0 <= predicted_delta < float("inf"):
                 raise ValueError("Expected a finite, nonnegative improvement")
-            transform(
-                self.evaluation.folds[0][0].iloc[:1],
-                [Step(**s) for s in self.state["recipe"]] + steps,
-            )
+            candidate = [Step(**s) for s in self.state["recipe"]] + steps
+            for training, *_ in self.evaluation.folds:
+                transform(training.iloc[:1], candidate)
             with self.mg.batch_update():
                 ident = self.mg.add_hypothesis(text, predicted_delta=predicted_delta)
                 self.mg.graph.nodes[f"hyp_{ident}"]["steps"] = [

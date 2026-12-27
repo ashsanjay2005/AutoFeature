@@ -58,7 +58,7 @@ PROJECT_ROOT = Path(__file__).parent.parent.parent
 # ---------------------------------------------------------------------------
 
 
-def load_dataset(config: AgentConfig) -> pd.DataFrame:
+def load_dataset(config: AgentConfig, *, raw_predictors: bool = False) -> pd.DataFrame:
     """Load the CSV dataset and apply initial preprocessing.
 
     Steps:
@@ -83,7 +83,13 @@ def load_dataset(config: AgentConfig) -> pd.DataFrame:
     if not data_path.exists():
         raise FileNotFoundError(f"Dataset not found: {data_path}")
 
-    df = pd.read_csv(data_path)
+    # The controlled evaluator infers feature types inside each training
+    # partition. Preserve lexical values (including leading zeros) until then.
+    dtypes = None
+    if raw_predictors:
+        header = pd.read_csv(data_path, nrows=0)
+        dtypes = {c: "string" for c in header if c not in (config.target, config.date_col)}
+    df = pd.read_csv(data_path, dtype=dtypes)
 
     # Drop excluded columns (silently skip missing ones)
     if config.exclude_columns:

@@ -59,11 +59,30 @@ def transform(frame: pd.DataFrame, recipe: list[Step]) -> pd.DataFrame:
     return out
 
 
+def _typed_pair(training, other, categorical):
+    """Learn numeric conversions on training rows only. Invalid future numbers are missing."""
+    left, right = training.copy(), other.copy()
+    for name in training:
+        if name not in categorical:
+            try:
+                numeric = pd.to_numeric(training[name], errors="raise")
+            except (TypeError, ValueError):
+                pass
+            else:
+                left[name] = numeric.astype(float)
+                right[name] = pd.to_numeric(other[name], errors="coerce").astype(float)
+                continue
+        left[name] = training[name].astype("string")
+        right[name] = other[name].astype("string")
+    return left, right
+
+
 @dataclass
 class Evaluation:
     config: AgentConfig
     folds: list[prepare.FoldData]
     test: tuple[pd.DataFrame, pd.Series]
+    pool: tuple[pd.DataFrame, pd.Series]
 
     @classmethod
     def split(cls, frame: pd.DataFrame, config: AgentConfig):
@@ -85,7 +104,20 @@ class Evaluation:
                 config.random_seed,
                 is_classification=config.is_classification,
             )
-        return cls(config, folds, (x, y))
+        # The last fold spans the entire training pool, including in temporal mode.
+        a, b, c, d = folds[-1]
+        pool = pd.concat([a, b]), pd.concat([c, d])
+        if config.is_classification:
+            classes = set(pool[1])
+            if not set(y) <= classes:
+                raise ValueError("Holdout contains unseen classes")
+            if config.metric == "auc" and set(y) != classes:
+                raise ValueError("AUC requires every training class in the holdout")
+        typed = [
+            (*_typed_pair(train_x, val_x, config.categorical_columns), train_y, val_y)
+            for train_x, val_x, train_y, val_y in folds
+        ]
+        return cls(config, typed, (x, y), pool)
 
     def _fit(self, fold, recipe, with_shap):
         x, val, y, truth = fold
@@ -125,10 +157,7 @@ class Evaluation:
         )
 
     def holdout(self, recipe: list[Step]) -> float:
-        # A full random fold covers the entire pool. Only the last expanding
-        # window covers it in temporal mode. Refit once without test statistics.
-        a, b, y, z = self.folds[-1]
-        x_test, y_test = self.test
-        return self._fit(
-            (pd.concat([a, b]), x_test, pd.concat([y, z]), y_test), recipe, False
-        )[0]
+        x, y = self.pool
+        test, truth = self.test
+        train_x, test_x = _typed_pair(x, test, self.config.categorical_columns)
+        return self._fit((train_x, test_x, y, truth), recipe, False)[0]

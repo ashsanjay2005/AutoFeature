@@ -22,7 +22,7 @@ def verify_dataset(root, name, row):
     cfg = configuration(root, name, row)
     if Controller._fingerprint(cfg) != row["sha256"]:
         raise ValueError(f"{name} CSV checksum mismatch")
-    frame = load_dataset(cfg)
+    frame = load_dataset(cfg, raw_predictors=True)
     if len(frame) != row["rows"] or list(frame.columns[:-1]) != row["columns"]:
         raise ValueError(f"{name} dataset schema mismatch")
     ev = Evaluation.split(frame, cfg)
