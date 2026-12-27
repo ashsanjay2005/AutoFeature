@@ -881,6 +881,7 @@ app.layout = html.Div(
            "background": BG, "overflow": "hidden"},
     children=[
         dcc.Interval(id="refresh", interval=3000, n_intervals=0),
+        dcc.Store(id="graph-fingerprint"),
         dcc.Store(id="active-tab", data="progress"),
         dcc.Store(id="active-filters", data=list(NODE_TYPE_SHORT.keys())),
         dcc.Store(id="graph-layout-name", data="breadthfirst"),
@@ -1040,21 +1041,19 @@ def toggle_filter(n_clicks_list, active_filters):
 # ---------------------------------------------------------------------------
 # Graph elements update
 # ---------------------------------------------------------------------------
-_last_elements_hash: str | None = None
-_last_elements: list[dict] = []
 
 
 @app.callback(
     Output("pipeline-graph", "elements"),
+    Output("graph-fingerprint", "data"),
     Input("refresh",         "n_intervals"),
     Input("active-filters",  "data"),
     Input("graph-search",    "value"),
+    State("graph-fingerprint", "data"),
 )
-def update_graph_elements(_n, active_filters, search_query):
-    global _last_elements_hash, _last_elements
-
+def update_graph_elements(_n, active_filters, search_query, previous):
     if not DEFAULT_GRAPH_PATH.exists():
-        return []
+        return [], None
 
     mg = load_graph(DEFAULT_GRAPH_PATH)
     all_elements = _build_cyto_elements(mg)
@@ -1085,11 +1084,9 @@ def update_graph_elements(_n, active_filters, search_query):
     # Only push new elements if something actually changed,
     # otherwise dash.no_update prevents cose from re-simulating.
     h = hashlib.md5(json.dumps(filtered, sort_keys=True).encode()).hexdigest()
-    if h == _last_elements_hash:
-        return dash.no_update
-    _last_elements_hash = h
-    _last_elements = filtered
-    return filtered
+    if h == previous:
+        return dash.no_update, dash.no_update
+    return filtered, h
 
 
 # ---------------------------------------------------------------------------
