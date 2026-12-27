@@ -65,7 +65,7 @@ Before entering the loop, run:
 ```bash
 uv run python -m autoresearch_tabular.train --description "baseline: passthrough"
 ```
-Ensure `src/autoresearch_tabular/features.py` is unmodified. This establishes the baseline `cv_score` so `+0.000` delta starts from the raw accuracy. Keep this experiment (`git add src/autoresearch_tabular/features.py && git commit -m "baseline: passthrough"`).
+Ensure `src/autoresearch_tabular/features.py` is unmodified. This establishes the baseline `cv_score` so `+0.000` delta starts from the raw accuracy. `init` already tracks the initial file. If the baseline has already been recorded for this dataset and evaluation configuration, resume from the last accepted transform.
 
 ---
 
@@ -153,12 +153,11 @@ mg.resolve_hypothesis(<hyp_id>, experiment_id=<exp_id>, kept=<True/False>, actua
 "
 ```
 
-**`kept=True`** — commit as the new rolling best (amend keeps a single "best" commit):
+**`kept=True`** — commit just the accepted transform on your experiment branch.
 ```bash
 git add src/autoresearch_tabular/features.py
-git commit --amend -m "best: <description>"
+git commit --only -m "best: <description>" -- src/autoresearch_tabular/features.py
 ```
-> First experiment ever in a fresh repo (nothing to amend): use `git commit -m "best: <description>"` instead.
 
 **`kept=False`** — restore from HEAD (always the last kept experiment):
 ```bash
