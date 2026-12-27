@@ -128,6 +128,7 @@ def _dataset_signature(config: AgentConfig, data_path: Path, df: pd.DataFrame) -
         "target": config.target,
         "metric": config.metric,
         "split_version": 2,
+        "feature_penalty_weight": config.feature_penalty_weight,
         "n_folds": config.n_folds,
         "random_seed": config.random_seed,
         "date_col": config.date_col,

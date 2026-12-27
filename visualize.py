@@ -43,8 +43,9 @@ try:
     METRIC       = _cfg.metric.upper()
     IS_HB        = _cfg.is_higher_better
     MIN_DELTA    = _cfg.min_delta
+    PENALTY      = _cfg.feature_penalty_weight
 except Exception:
-    METRIC, IS_HB, MIN_DELTA = "SCORE", False, 0.001
+    METRIC, IS_HB, MIN_DELTA, PENALTY = "SCORE", False, 0.001, 0.0
 
 DIRECTION = "↑ higher = better" if IS_HB else "↓ lower = better"
 
@@ -1272,10 +1273,10 @@ def refresh_progress(_n: int) -> tuple:
     stats = html.Div([
         _card("⊞  EXPERIMENTS", str(n_total),
               f"{n_kept} kept · {keep_pct} success rate"),
-        _card(f"↗  BEST {METRIC}", best_cv, delta_str,
+        _card(f"↗  SELECTED {METRIC}", best_cv, delta_str,
               value_color=INDIGO, sub_color=delta_col if delta_str else MUTED),
         _card("#  FEATURES IN BEST", str(best_nf),
-              f"+0.001 {METRIC} penalty each", value_color=GREEN),
+              f"{PENALTY:g} {METRIC} penalty each", value_color=GREEN),
         html.Div(className="card", children=[
             html.Div("✦  MOMENTUM", className="card-label"),
             html.Div(className="mom-row", children=[

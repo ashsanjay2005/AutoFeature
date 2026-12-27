@@ -1,4 +1,6 @@
-Read this at the start of every session. Then loop until the stop condition is hit or manualy stopped.
+These instructions apply only to autonomous feature search runs. Repository maintenance and code review are separate tasks.
+
+Read this at the start of every search session. Then loop until the stop condition is hit or manualy stopped.
 
 **NEVER STOP.** Do not ask the human if you should continue — they may be asleep. Loop until `STATUS: STOP` is hit, write the final markdown report describing the features chosen, and finish. If stuck, re-read `program.md`, combine near-misses, or try a structurally different transform family entirely.
 
@@ -36,7 +38,7 @@ mg.add_edge_typed("col_V1", "col_V2", "GROUPED_WITH")
 ```
 This structural layer helps you explore systematically instead of randomly sampling.
 
-`db/memory_graph.json` accumulates permanently across sessions — every experiment appended, never reset.
+`db/memory_graph.json` accumulates permanently across sessions — evaluation setting changes archive the previous graph and start a new one.
 
 ---
 
@@ -56,7 +58,7 @@ def engineer_features(
 - Return `(X_train_eng, X_val_eng, X_test_eng)`. Only `numpy`, `pandas`, `sklearn`.
 - Description: `col=<...>; op=<...>; fit=train_only; reason=<...>`
 - Never repeat a description listed in FAILED PATTERNS (`--failed`).
-- Scoring: `composite = cv_score − 0.001 × n_features` (higher-is-better) or `cv_score + 0.001 × n_features` (lower-is-better). A feature must improve cv_score by ~0.1% to justify its existence.
+- Optimize the configured validation metric. The optional `feature_penalty_weight` defaults to zero. Use the harness's `kept` result to decide whether to commit.
 
 **Run a baseline pass (MANDATORY):**
 Before entering the loop, run:

@@ -30,7 +30,13 @@ class AgentConfig(BaseModel):
     n_folds: int = 5
     random_seed: int = 42
     time_budget_minutes: int = 60
-    min_delta: float = 0.001
+    min_delta: float = Field(default=0.001, ge=0, allow_inf_nan=False)
+    feature_penalty_weight: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+
+    def composite_score(self, cv_score: float, n_features: int) -> float:
+        """Penalize feature count in metric units when explicitly requested."""
+        penalty = self.feature_penalty_weight * n_features
+        return cv_score - penalty if self.is_higher_better else cv_score + penalty
 
     @field_validator("metric")
     @classmethod

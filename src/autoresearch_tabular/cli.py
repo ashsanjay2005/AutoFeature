@@ -116,6 +116,7 @@ n_folds: 5
 random_seed: 42
 time_budget_minutes: 60
 min_delta: 0.001
+feature_penalty_weight: 0.0
 """
     (PROJECT_ROOT / "config.yaml").write_text(config_text)
     print("      config.yaml written.")
@@ -273,7 +274,7 @@ Median house value (`MedHouseVal`) for California census block groups (~1990 cen
 
 - Do not use raw Latitude/Longitude without any geographic grouping
 - Do not use AveOccup raw without clipping extreme outliers
-- Do not create more than ~20 features (composite score penalty: +0.001 × n_features)
+- Check feature_penalty_weight in config.yaml before trading accuracy for fewer features.
 - Do not leak target: all geo aggregations must be fit on X_train only
 """)
 
@@ -351,7 +352,10 @@ def cmd_status(args: argparse.Namespace) -> None:
 
     consecutive = consecutive_failures(G)
 
-    stagnation = get_diminishing_returns_signal(G, min_delta=cfg.get("min_delta", 0.001))
+    config = AgentConfig(**cfg)
+    stagnation = get_diminishing_returns_signal(
+        G, min_delta=config.min_delta, is_higher_better=config.is_higher_better
+    )
     if not stop and (consecutive >= 10 or (total > 0 and total % 15 == 0) or stagnation > 0.7):
         print(f"EXPLORE: forced exploration triggered (consecutive={consecutive}, total={total}, stagnation={stagnation:.2f})")
 

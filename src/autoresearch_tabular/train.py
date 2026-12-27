@@ -14,7 +14,7 @@ Responsibilities:
 
 Design decisions:
     - Agent NEVER records its own scores — only train.py writes to memory graph
-    - Composite score = cv_score - 0.001 * n_features (higher-is-better metrics)
+    - Composite score optionally penalizes feature count in metric units
     - XGBoost uses fixed hyperparameters; agent optimises features, not HP
     - Called as subprocess: uv run python -m autoresearch_tabular.train
 """
@@ -298,11 +298,9 @@ def run_experiment(experiment_description: str = "") -> dict[str, Any]:
     # Aggregate SHAP across folds: mean and std of per-fold mean-abs values
     feature_shap, feature_shap_std = _aggregate_fold_shap(fold_shap_arrays)
 
-    # Composite score: penalise feature explosion
-    feature_penalty = 0.001 * n_features
-    composite_score = (
-        cv_score - feature_penalty if is_higher_better else cv_score + feature_penalty
-    )
+    composite_score = config.composite_score(cv_score, n_features)
+    if not np.isfinite(composite_score):
+        raise ValueError("Non-finite composite score")
 
     print(f"\nCV {metric_name.upper()}: {cv_score:.4f} ± {cv_std:.4f} (n_features={n_features})")
     print(f"Composite Score: {composite_score:.4f}")
