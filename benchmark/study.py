@@ -67,9 +67,24 @@ def create(root, name, arm, meta):
     )
 
 
+class RejectedProposal(Exception):
+    """A client supplied an invalid candidate without starting a fit."""
+
+
+def checked_status(run):
+    # get_status reloads one consistent graph snapshot under the controller lock.
+    status = run.get_status()
+    completed = len(run.mg.get_experiment_history(TRIALS + 2)) - 1
+    if completed != TRIALS - status["trials_left"]:
+        raise RuntimeError("A trial was consumed without a persisted experiment")
+    if status["pending"]:
+        raise RuntimeError("Pending hypothesis needs operator inspection")
+    return status
+
+
 def invoke(run, name, arm, meta):
     tools = arm.startswith("tools")
-    status = run.get_status()
+    status = checked_status(run)
     prompt = (
         RULES
         + json.dumps(
@@ -146,14 +161,26 @@ def invoke(run, name, arm, meta):
         if block.get("type") == "tool_use"
     ]
     if not tools:
-        payload = json.loads(text[text.index("{") : text.rindex("}") + 1])
-        ident = run.propose_hypothesis(
-            payload["text"],
-            payload["predicted_delta"],
-            [Step(**step) for step in payload["steps"]],
-        )
+        try:
+            payload = json.loads(text[text.index("{") : text.rindex("}") + 1])
+            ident = run.propose_hypothesis(
+                payload["text"],
+                payload["predicted_delta"],
+                [Step(**step) for step in payload["steps"]],
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise RejectedProposal(str(exc)) from exc
         run.run_experiment(ident["hypothesis_id"])
-    if status["trials_left"] - run.get_status()["trials_left"] != 1:
+    after = checked_status(run)
+    consumed = status["trials_left"] - after["trials_left"]
+    if (
+        tools
+        and consumed == 0
+        and "propose_hypothesis" in calls
+        and "run_experiment" not in calls
+    ):
+        raise RejectedProposal("MCP proposal was not accepted")
+    if consumed != 1:
         raise RuntimeError(f"Expected one completed trial, got {calls} {text[:240]}")
     usage = result["usage"]
     return {
@@ -174,34 +201,37 @@ def invoke(run, name, arm, meta):
 def search(root, name, arm, meta):
     run = create(root, name, arm, meta)
     log = run.root / "timings.jsonl"
-    while not run.get_status()["stop"]:
-        before = run.get_status()
+    before = checked_status(run)
+    recorded = len(log.read_text().splitlines()) if log.exists() else 0
+    if recorded != TRIALS - before["trials_left"]:
+        raise RuntimeError("Trial log and completed experiments disagree")
+    while not before["stop"]:
         start = time.monotonic()
         for attempt in range(1, 4):
             try:
                 stats = invoke(run, name, arm, meta)
                 break
-            except (KeyError, TypeError, ValueError) as exc:
+            except RejectedProposal as exc:
                 # Retry only malformed proposals that never started a fit.
-                after = run.get_status()
-                if (
-                    attempt == 3
-                    or after["pending"]
-                    or before["trials_left"] != after["trials_left"]
-                ):
+                after = checked_status(run)
+                if attempt == 3 or before["trials_left"] != after["trials_left"]:
                     raise
                 print(name, arm, "invalid proposal", str(exc)[:100], flush=True)
         stats.update(attempts=attempt, seconds=round(time.monotonic() - start, 2))
         with log.open("a") as f:
             print(json.dumps(stats), file=f)
+        before = checked_status(run)
         print(
             name,
             arm,
-            run.get_status()["trials_left"],
+            before["trials_left"],
             stats["seconds"],
             stats["calls"],
             flush=True,
         )
+
+    if before["trials_left"]:
+        raise RuntimeError(f"Search stopped early: {before['stop']}")
 
 
 def main():
