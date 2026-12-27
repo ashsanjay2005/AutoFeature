@@ -1,0 +1,83 @@
+:root {
+  --paper: #f8f8f5; --line: #dadfdc; --ink: #192727; --muted: #566567;
+  --win: #00715d; --loss: #b44721; --blue: #364abb;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink); background: var(--paper); font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+main, header { width: min(1100px, 91%); margin: auto }
+header, nav, .brand, .toolbar, .controls, .switch, .counts, .trial-head, .bar { display: flex; align-items: center }
+header, .toolbar, .counts, .trial-head { justify-content: space-between }
+header { height: 72px; border-bottom: 1px solid var(--line) }
+a { color: var(--blue); text-decoration: none; font-size: 14px; font-weight: 600 }
+a:hover, .row-link:hover { text-decoration: underline }
+nav { gap: 24px }
+.brand { color: var(--ink); font-size: 19px; letter-spacing: -.6px; gap: 9px }
+.logo { display: flex; align-items: end; gap: 3px }
+.logo i { width: 6px; height: 13px; border-radius: 1px; background: var(--blue) }
+.logo i:nth-child(2) { height: 24px }
+.logo i:nth-child(3) { height: 18px }
+.intro { padding: 48px 0 10px }
+.eyebrow, .meta, th, .trial-head, tfoot { font: 12px ui-monospace, monospace; color: var(--muted) }
+.eyebrow { color: var(--blue); font-weight: 700; text-transform: uppercase; letter-spacing: 1.3px }
+h1 { margin: 14px 0; font-size: clamp(35px, 5vw, 58px); letter-spacing: -.052em; line-height: 1.05 }
+p { color: var(--muted); line-height: 1.55; max-width: 790px }
+.intro p { font-size: 18px }
+.meta { margin-top: 18px; line-height: 1.8 }
+.toolbar { gap: 14px; margin: 31px 0 16px; flex-wrap: wrap }
+h2 { font-size: 23px; letter-spacing: -.7px }
+h3 { font-size: 16px; letter-spacing: -.25px }
+.controls { gap: 12px; flex-wrap: wrap }
+.switch, select { border-radius: 8px; border: 1px solid var(--line); background: white; padding: 3px }
+button, select { color: var(--ink); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer }
+select { padding: 8px; min-height: 37px }
+button { border: none; background: none; padding: 7px 12px; border-radius: 5px; white-space: nowrap }
+button:hover { background: #eff2fb }
+[aria-pressed="true"], [aria-pressed="true"]:hover { background: var(--ink); color: white }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+.card, .table-wrap, #detail { background: white; border-radius: 12px; border: 1px solid var(--line) }
+.card { padding: 22px 24px }
+.bar { margin: 20px 0 14px; border-radius: 4px; height: 14px; overflow: hidden; gap: 2px }
+.bar span { height: 100%; background: #cdd4d6 }
+.bar .win { background: var(--win) }
+.bar .loss { background: #dd7147 }
+.win { color: var(--win) }
+.loss { color: var(--loss) }
+.counts { color: var(--muted); font-size: 14px }
+.counts strong { font-size: 24px; letter-spacing: -.8px }
+.note { font-size: 13px; margin-top: 12px; max-width: none; color: var(--muted) }
+.toolbar .note { margin: 0 }
+.table-wrap { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; white-space: nowrap; text-align: right; font-size: 14px }
+th, td { padding: 13px 16px; border-bottom: 1px solid #e8ebe9; text-align: right }
+thead, tfoot { background: #f1f3f2 }
+th:first-child, td:first-child { text-align: left }
+tbody tr { cursor: pointer }
+tbody tr:hover, tr.active { background: #f0f3ff }
+td.win, td.loss { font-weight: 600 }
+.row-link { padding: 0; color: var(--blue); font-size: 14px; font-weight: 600 }
+tfoot td { border-bottom: none }
+#detail { padding: 24px; margin: 32px 0; scroll-margin-top: 20px }
+#detail .toolbar { margin: 0 0 8px }
+#arms { width: fit-content; max-width: 100%; overflow-x: auto; margin: 18px 0 }
+#trials article { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 17px }
+.trial-head { flex-wrap: wrap; gap: 8px; line-height: 1.5 }
+#trials p { margin: 10px 0; font-size: 15px; color: var(--ink); overflow-wrap: anywhere }
+code { display: block; color: var(--muted); line-height: 1.65; overflow-wrap: anywhere }
+.method { padding: 6px 0 60px }
+.method p { margin: 16px 0 }
+@media (max-width: 730px) {
+  .grid { grid-template-columns: 1fr }
+  .intro { padding-top: 30px }
+  .intro p { font-size: 16px }
+  header { height: 60px }
+  .brand { font-size: 16px }
+  nav { gap: 12px }
+  nav a { font-size: 12px }
+  .card, #detail { padding: 17px }
+  .controls { gap: 5px }
+  button { padding: 7px 9px }
+  th, td { padding: 12px 10px }
+  th:first-child, td:first-child { position: sticky; left: 0; background: white; box-shadow: 1px 0 var(--line) }
+}

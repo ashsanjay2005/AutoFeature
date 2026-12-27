@@ -15,6 +15,9 @@ dependencies = [
     "pydantic>=2.0.0",
     "dash>=2.0.0",
     "dash-cytoscape>=0.3.0",
+    "mcp>=1.12,<2",
+    "filelock>=3.16",
+    "certifi>=2026.11.20",
 ]
 
 [project.urls]
@@ -22,6 +25,7 @@ Homepage = "https://github.com/ashsanjay2005/AutoFeature"
 Issues = "https://github.com/ashsanjay2005/AutoFeature/issues"
 
 [project.scripts]
+autofeature = "autoresearch_tabular.server:main"
 autoresearch = "autoresearch_tabular.cli:main"
 autoresearch-inspect = "autoresearch_tabular.inspect_graph:main"
 

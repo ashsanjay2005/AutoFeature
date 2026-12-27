@@ -23,6 +23,12 @@ The loop only moves forward. If a feature doesn't improve the composite score, t
 
 ---
 
+## Benchmark
+
+[Explore the interactive results](https://ashsanjay2005.github.io/AutoFeature/) · [Replay from source](benchmark/README.md) · [Download the trial records](docs/results.json)
+
+Ten public datasets, four search setups and 120 agent trials. On the held-out rows, tools with graph memory disabled beat raw features on five datasets and tied on five. Across both interfaces, enabling graph memory won one paired comparison, tied ten and lost nine. This is a single-seed pilot. The table in the dashboard lets you compare those results with the validation scores used for selection.
+
 ## What it looks like
 
 **Experiment progress — scores, deltas, SHAP importance, live hypothesis tracking:**
@@ -121,6 +127,48 @@ Open your AI coding agent of choice (Claude Code, Cursor, Windsurf, etc.) in a d
 The agent reads `AGENTS.md`, enters the feature engineering loop, and runs until it hits the stop condition or you manually intervene. You can leave it running overnight.
 
 ---
+
+## Controlled search with Claude Code or Codex
+
+Use the MCP server when you want the agent to propose features while Python owns training, Git and evaluation. It runs separately from the editable `features.py` workflow. After `uv sync --locked`, point `config.yaml` at your CSV relative to the config file. Choose a fresh directory outside your checkout.
+
+```bash
+uv run --locked autofeature init ../search --config config.yaml --trials 10
+uv run --locked autofeature serve ../search
+```
+
+The second command speaks MCP over stdio. Configure your client to launch it, using absolute paths. For example, use this server entry with a JSON-based MCP client.
+
+```json
+{
+  "mcpServers": {
+    "autofeature": {
+      "command": "uv",
+      "args": ["--directory", "/path/to/AutoFeature", "run", "--locked", "autofeature", "serve", "/path/to/search"]
+    }
+  }
+}
+```
+
+Give the agent the predictor names printed by `init`, the task description and access only to these tools. Keep the data and run directory outside the agent's filesystem access. The server limits what tools reveal, but cannot isolate a client with independent shell or file access.
+
+| Tool | Behavior |
+| --- | --- |
+| `get_status()` | Reports remaining trials, query budget, seconds, consecutive failures, pending proposal, current recipe and best CV score. Stop when `stop` is set. |
+| `inspect_memory()` | Returns recent experiments, best-model SHAP values, failed attempts and untargeted columns. With `--no-memory`, the audit graph is still written and history is hidden. |
+| `query_data(columns)` | Reports counts, missingness and numeric correlations on the first training fold only. Excludes target and excluded columns. |
+| `propose_hypothesis(text, predicted_delta, steps)` | Reserves one hypothesis with a nonnegative expected improvement and up to three row-local transforms. |
+| `run_experiment(hypothesis_id)` | Consumes one trial, runs CV, commits an improvement in the private run repository or restores the previous recipe. |
+
+For example, `[{"op":"ratio","a":"income","b":"age"},{"op":"square","a":"af_1"}]` adds two features to an empty recipe. Other operations are `product`, `sum`, `difference`, `abs_diff` and unary `log_abs` (log of one plus the absolute value). Division by zero gives a missing value. The evaluator learns imputation values on the training fold. Accepted outputs keep their sequential `af_` names. Reserve that prefix for generated features.
+
+The deadline limits when a fit may start. An in-flight fit can finish. The defaults allow 20 queries and stop after five consecutive failures. A rejected candidate counts as a failure. To finish, disconnect the agent and run the operator command.
+
+```bash
+uv run --locked autofeature finalize ../search
+```
+
+This seals the search before fitting raw and selected recipes on all pre-holdout rows and scoring the reserved partition. Repeating it returns the cached result. The accepted recipe is in `../search/candidate/recipe.json`. Keep the run directory private since its graph contains dataset statistics and paths.
 
 ## Bring your own dataset
 

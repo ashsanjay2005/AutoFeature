@@ -1,0 +1,3343 @@
+{
+  "model": "claude-haiku-5-5",
+  "seed": 20261227,
+  "cap": 3000,
+  "trials": 3,
+  "datasets": {
+    "iris": {
+      "rows": 150,
+      "columns": [
+        "sepal_length_cm",
+        "sepal_width_cm",
+        "petal_length_cm",
+        "petal_width_cm"
+      ],
+      "source": "https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_iris.html",
+      "metric": "accuracy",
+      "sha256": "4ee430a62e58386cb7db10bc5b725c93b664dd2fe1a036284b8e9ea3f7ed1a93",
+      "baseline_cv": 0.9666666666666667,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "Petal aspect ratio (length/width) may separate versicolor and virginica better than either petal measure alone.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 3.82,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Petal area (length times width) may separate versicolor from virginica more cleanly than the raw petal dimensions alone.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 4.47,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Petal length-to-width ratio captures flower shape, which may separate versicolor from virginica boundary cases the raw petal measures blur together.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 4.53,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [],
+          "score": 0.9333333333333333
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "Petal aspect ratio (length/width) may separate versicolor and virginica more cleanly than either raw petal measure alone.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 3.98,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Sepal length-to-width ratio may capture overall sepal shape, an unexplored signal that could separate setosa and versicolor beyond the petal features.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "sepal_length_cm",
+                  "b": "sepal_width_cm"
+                }
+              ],
+              "cv": 0.9583333333333334,
+              "std": 0.011785113019775802,
+              "delta": -0.008333333333333304,
+              "kept": false,
+              "seconds": 3.5,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Petal area proxy (length times width) may add a compact size signal that separates versicolor from virginica beyond the raw petal measures.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 4.14,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [],
+          "score": 0.9333333333333333
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Petal length-to-width ratio captures flower shape separating versicolor and virginica, which overlap on raw petal sizes.",
+              "predicted": 0.01,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 5.93,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Petal area proxy (petal_length x petal_width) should separate versicolor and virginica more cleanly than either raw petal dimension.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 5.93,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Petal length/width ratio captures flower shape separating versicolor and virginica, which the raw features only partly separate.",
+              "predicted": 0.01,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 6.07,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 0.9333333333333333
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Petal length/width ratio captures petal shape, separating versicolor and virginica better than raw petal sizes alone.",
+              "predicted": 0.01,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 6.8,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Sepal length/width ratio captures sepal shape, an unexplored signal that may help separate versicolor and virginica where sepal dimensions overlap.",
+              "predicted": 0.01,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "sepal_length_cm",
+                  "b": "sepal_width_cm"
+                }
+              ],
+              "cv": 0.9583333333333334,
+              "std": 0.011785113019775802,
+              "delta": -0.008333333333333304,
+              "kept": false,
+              "seconds": 5.94,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Petal area (length times width) combines both petal dimensions into one size signal, which may separate versicolor and virginica. Untried, unlike the ratio features.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "petal_length_cm",
+                  "b": "petal_width_cm"
+                }
+              ],
+              "cv": 0.9666666666666667,
+              "std": 0.011785113019775804,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 5.94,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 0.9333333333333333
+        }
+      },
+      "raw": 0.9333333333333333,
+      "test_rows": 30
+    },
+    "wine": {
+      "rows": 178,
+      "columns": [
+        "alcohol",
+        "malic_acid",
+        "ash",
+        "alcalinity_of_ash",
+        "magnesium",
+        "total_phenols",
+        "flavanoids",
+        "nonflavanoid_phenols",
+        "proanthocyanins",
+        "color_intensity",
+        "hue",
+        "od280/od315_of_diluted_wines",
+        "proline"
+      ],
+      "source": "https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_wine.html",
+      "metric": "accuracy",
+      "sha256": "cd80158fad3d1e203d61dae42242620b02dd5f918e637b5f08381e39e7cf5204",
+      "baseline_cv": 0.9575945626477541,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "Flavanoid-to-nonflavanoid phenol ratio captures the phenolic balance that separates wine cultivars, which may sharpen class boundaries.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "flavanoids",
+                  "b": "nonflavanoid_phenols"
+                }
+              ],
+              "cv": 0.9575945626477541,
+              "std": 0.017553539727981328,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 4.42,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Flavanoid share of total phenols (flavanoids/total_phenols) may separate cultivars more cleanly than either raw phenol measure, giving trees an easier split boundary.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "flavanoids",
+                  "b": "total_phenols"
+                }
+              ],
+              "cv": 0.9506501182033097,
+              "std": 0.0266187187349611,
+              "delta": -0.00694444444444442,
+              "kept": false,
+              "seconds": 4.9,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Flavanoids as a share of total phenols should separate cultivar classes more cleanly than either raw value, helping the 100 trees split class boundaries.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "flavanoids",
+                  "b": "total_phenols"
+                }
+              ],
+              "cv": 0.9506501182033097,
+              "std": 0.0266187187349611,
+              "delta": -0.00694444444444442,
+              "kept": false,
+              "seconds": 4.35,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [],
+          "score": 1.0
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "Flavanoid-to-nonflavanoid phenol ratio captures phenolic profile separating wine cultivars beyond raw flavanoids.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "flavanoids",
+                  "b": "nonflavanoid_phenols"
+                }
+              ],
+              "cv": 0.9575945626477541,
+              "std": 0.017553539727981328,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 5.3,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Proline per unit color intensity may separate cultivars with high proline but low color depth, a contrast raw features only partly capture.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "proline",
+                  "b": "color_intensity"
+                }
+              ],
+              "cv": 0.9505023640661938,
+              "std": 0.020268722746777487,
+              "delta": -0.007092198581560294,
+              "kept": false,
+              "seconds": 4.76,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Flavanoid minus OD280 difference may isolate non-flavonoid phenolic signal that the raw flavanoid and OD280 readings only partly separate across cultivars.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "difference",
+                  "a": "flavanoids",
+                  "b": "od280/od315_of_diluted_wines"
+                }
+              ],
+              "cv": 0.9575945626477541,
+              "std": 0.017553539727981328,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 5.77,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [],
+          "score": 1.0
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Flavonoid share of total phenols (flavanoids/total_phenols) may separate cultivars better than either raw value.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "flavanoids",
+                  "b": "total_phenols"
+                }
+              ],
+              "cv": 0.9506501182033097,
+              "std": 0.0266187187349611,
+              "delta": -0.00694444444444442,
+              "kept": false,
+              "seconds": 6.6,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Flavanoid share of total phenols (flavanoids/total_phenols) may separate wine cultivars more cleanly than either raw value.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "flavanoids",
+                  "b": "total_phenols"
+                }
+              ],
+              "cv": 0.9506501182033097,
+              "std": 0.0266187187349611,
+              "delta": -0.00694444444444442,
+              "kept": false,
+              "seconds": 6.38,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Flavanoid share of phenols (flavanoids/total_phenols) separates cultivars better than either raw value alone.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "flavanoids",
+                  "b": "total_phenols"
+                }
+              ],
+              "cv": 0.9506501182033097,
+              "std": 0.0266187187349611,
+              "delta": -0.00694444444444442,
+              "kept": false,
+              "seconds": 6.26,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 1.0
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Flavanoid-to-nonflavanoid phenol ratio captures phenolic balance separating wine cultivars better than either raw column.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "flavanoids",
+                  "b": "nonflavanoid_phenols"
+                }
+              ],
+              "cv": 0.9575945626477541,
+              "std": 0.017553539727981328,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 6.25,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Proline per unit color intensity may separate cultivars better than either raw column; prior flavanoid ratio failed.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "proline",
+                  "b": "color_intensity"
+                }
+              ],
+              "cv": 0.9505023640661938,
+              "std": 0.020268722746777487,
+              "delta": -0.007092198581560294,
+              "kept": false,
+              "seconds": 6.52,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Alcohol times proline may jointly separate cultivar 1 (high alcohol and proline) from the others better than either raw column; untested pair.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "alcohol",
+                  "b": "proline"
+                }
+              ],
+              "cv": 0.9575945626477541,
+              "std": 0.017553539727981328,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 7.18,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 1.0
+        }
+      },
+      "raw": 1.0,
+      "test_rows": 36
+    },
+    "breast-cancer": {
+      "rows": 569,
+      "columns": [
+        "mean_radius",
+        "mean_texture",
+        "mean_perimeter",
+        "mean_area",
+        "mean_smoothness",
+        "mean_compactness",
+        "mean_concavity",
+        "mean_concave_points",
+        "mean_symmetry",
+        "mean_fractal_dimension",
+        "radius_error",
+        "texture_error",
+        "perimeter_error",
+        "area_error",
+        "smoothness_error",
+        "compactness_error",
+        "concavity_error",
+        "concave_points_error",
+        "symmetry_error",
+        "fractal_dimension_error",
+        "worst_radius",
+        "worst_texture",
+        "worst_perimeter",
+        "worst_area",
+        "worst_smoothness",
+        "worst_compactness",
+        "worst_concavity",
+        "worst_concave_points",
+        "worst_symmetry",
+        "worst_fractal_dimension"
+      ],
+      "source": "https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_breast_cancer.html",
+      "metric": "accuracy",
+      "sha256": "9b9e3a2fe53a2264f7e756aff00ab883450186c47bfb2027b4d90ca51d23347d",
+      "baseline_cv": 0.9538747531079355,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "Worst-to-mean ratios of concave points and area capture how extreme a tumor's worst cell measures are relative to its average, a signal of malignancy beyond raw sizes.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "worst_concave_points",
+                  "b": "mean_concave_points"
+                },
+                {
+                  "op": "ratio",
+                  "a": "worst_area",
+                  "b": "mean_area"
+                }
+              ],
+              "cv": 0.9582607180202162,
+              "std": 0.008128038007221929,
+              "delta": 0.004385964912280715,
+              "kept": true,
+              "seconds": 5.44,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Worst-case boundary irregularity (summed concavity and concave points, plus perimeter-to-area shape ratio) may sharpen malignant/benign separation beyond the existing ratios.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "sum",
+                  "a": "worst_concavity",
+                  "b": "worst_concave_points"
+                },
+                {
+                  "op": "ratio",
+                  "a": "worst_perimeter",
+                  "b": "worst_area"
+                }
+              ],
+              "cv": 0.9560532125014524,
+              "std": 0.006142002189803031,
+              "delta": -0.002207505518763808,
+              "kept": false,
+              "seconds": 6.11,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Malignant tumors have irregular borders, so worst perimeter per unit worst area (af_3) should add shape signal beyond the existing worst/mean ratios.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "worst_perimeter",
+                  "b": "worst_area"
+                }
+              ],
+              "cv": 0.9560386894388287,
+              "std": 0.003175672795420876,
+              "delta": -0.002222028581387425,
+              "kept": false,
+              "seconds": 6.37,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "ratio",
+              "a": "worst_concave_points",
+              "b": "mean_concave_points"
+            },
+            {
+              "op": "ratio",
+              "a": "worst_area",
+              "b": "mean_area"
+            }
+          ],
+          "score": 0.9912280701754386
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "Worst area divided by worst perimeter captures boundary irregularity independent of tumor size, which may separate malignant shapes beyond the top SHAP features.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "worst_area",
+                  "b": "worst_perimeter"
+                }
+              ],
+              "cv": 0.9472667596142674,
+              "std": 0.009232990660897363,
+              "delta": -0.00660799349366803,
+              "kept": false,
+              "seconds": 4.5,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Product of worst_concave_points and worst_concavity couples the top SHAP boundary signal with interior concavity, a malignancy cue not tested by the failed area/perimeter ratio.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "worst_concave_points",
+                  "b": "worst_concavity"
+                }
+              ],
+              "cv": 0.9582897641454631,
+              "std": 0.016352568673462572,
+              "delta": 0.004415011037527616,
+              "kept": true,
+              "seconds": 5.55,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Worst area times worst concave points links tumor size with boundary concavity, a malignancy cue that the failed area/perimeter ratio did not capture.",
+              "predicted": 0.001,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "worst_area",
+                  "b": "worst_concave_points"
+                }
+              ],
+              "cv": 0.947281282676891,
+              "std": 0.01413178323020262,
+              "delta": -0.011008481468572029,
+              "kept": false,
+              "seconds": 4.41,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "product",
+              "a": "worst_concave_points",
+              "b": "worst_concavity"
+            }
+          ],
+          "score": 0.9736842105263158
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Worst-to-mean area ratio captures tumor growth irregularity that separates malignant from benign cases.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "worst_area",
+                  "b": "mean_area"
+                }
+              ],
+              "cv": 0.9582607180202162,
+              "std": 0.008128038007221929,
+              "delta": 0.004385964912280715,
+              "kept": true,
+              "seconds": 7.18,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Worst-to-mean concave points ratio captures tumor boundary irregularity growth, a malignancy signal beyond size.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "worst_concave_points",
+                  "b": "mean_concave_points"
+                }
+              ],
+              "cv": 0.9582607180202162,
+              "std": 0.008128038007221929,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 7.34,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "query_data",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Malignancy severity: worst_concavity times worst_concave_points captures joint boundary irregularity, a strong malignancy signal.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "worst_concavity",
+                  "b": "worst_concave_points"
+                }
+              ],
+              "cv": 0.9516382014639246,
+              "std": 0.003265655228554149,
+              "delta": -0.006622516556291536,
+              "kept": false,
+              "seconds": 7.69,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "ratio",
+              "a": "worst_area",
+              "b": "mean_area"
+            }
+          ],
+          "score": 0.9912280701754386
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Top SHAP features are worst_concave_points and worst_area. Their interaction may capture malignant size-shape severity. Add product worst_concave_points x worst_area.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "worst_concave_points",
+                  "b": "worst_area"
+                }
+              ],
+              "cv": 0.9494742651330311,
+              "std": 0.02029022063589453,
+              "delta": -0.004400487974904332,
+              "kept": false,
+              "seconds": 6.48,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Worst perimeter divided by worst area captures boundary irregularity relative to size, a shape signal distinct from the failed concave_points x area product.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "worst_perimeter",
+                  "b": "worst_area"
+                }
+              ],
+              "cv": 0.9472667596142674,
+              "std": 0.009232990660897363,
+              "delta": -0.00660799349366803,
+              "kept": false,
+              "seconds": 6.7,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Worst minus mean concave points: the gap between worst-case and average concave-point counts may separate malignant tumors with extreme contour irregularity. Untried pair.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "difference",
+                  "a": "worst_concave_points",
+                  "b": "mean_concave_points"
+                }
+              ],
+              "cv": 0.9516672475891715,
+              "std": 0.008112635299343727,
+              "delta": -0.002207505518763919,
+              "kept": false,
+              "seconds": 6.93,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 0.9736842105263158
+        }
+      },
+      "raw": 0.9736842105263158,
+      "test_rows": 114
+    },
+    "diabetes": {
+      "rows": 442,
+      "columns": [
+        "age",
+        "sex",
+        "bmi",
+        "bp",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6"
+      ],
+      "source": "https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_diabetes.html",
+      "metric": "rmse",
+      "sha256": "d0b14a7a6a4015e4291e82705a7dd34906afb0b87bf5f67037bf1ec2f51e663f",
+      "baseline_cv": 65.02236302693684,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "LDL-to-HDL ratio (s2/s3) captures atherogenic lipid balance, which may track diabetes progression beyond the raw lipid levels.",
+              "predicted": 0.4,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "s2",
+                  "b": "s3"
+                }
+              ],
+              "cv": 64.00715764363606,
+              "std": 2.326813362471252,
+              "delta": 1.0152053833007812,
+              "kept": true,
+              "seconds": 4.61,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Obesity and blood pressure may compound disease progression; their product may capture this joint metabolic load beyond each alone.",
+              "predicted": 0.5,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "bmi",
+                  "b": "bp"
+                }
+              ],
+              "cv": 63.64317321777344,
+              "std": 1.4256573299195952,
+              "delta": 0.36398442586262547,
+              "kept": true,
+              "seconds": 5.62,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Obesity combined with triglyceride level (s5) may compound diabetes progression risk beyond either alone; test bmi x s5 interaction.",
+              "predicted": 0.3,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "bmi",
+                  "b": "s5"
+                }
+              ],
+              "cv": 62.22447713216146,
+              "std": 0.35027261854787073,
+              "delta": 1.4186960856119768,
+              "kept": true,
+              "seconds": 4.99,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "ratio",
+              "a": "s2",
+              "b": "s3"
+            },
+            {
+              "op": "product",
+              "a": "bmi",
+              "b": "bp"
+            },
+            {
+              "op": "product",
+              "a": "bmi",
+              "b": "s5"
+            }
+          ],
+          "score": 59.50892639160156
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "BMI x s5 interaction: combined adiposity and lipid load may drive progression beyond either alone.",
+              "predicted": 0.8,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "bmi",
+                  "b": "s5"
+                }
+              ],
+              "cv": 63.68123245239258,
+              "std": 1.4502587776052147,
+              "delta": 1.341130574544266,
+              "kept": true,
+              "seconds": 4.26,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "LDL-to-HDL ratio (s2/s3) captures atherogenic lipid balance, which may add progression signal beyond the existing bmi x s5 interaction.",
+              "predicted": 0.3,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "s2",
+                  "b": "s3"
+                }
+              ],
+              "cv": 63.41945139567057,
+              "std": 1.4456468773828846,
+              "delta": 0.2617810567220076,
+              "kept": true,
+              "seconds": 4.77,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "BMI x blood pressure interaction: adiposity combined with hypertension may signal metabolic burden driving progression beyond either alone; bp is unexplored.",
+              "predicted": 0.3,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "bmi",
+                  "b": "bp"
+                }
+              ],
+              "cv": 62.188438415527344,
+              "std": 0.32357005103524517,
+              "delta": 1.2310129801432268,
+              "kept": true,
+              "seconds": 4.2,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "product",
+              "a": "bmi",
+              "b": "s5"
+            },
+            {
+              "op": "ratio",
+              "a": "s2",
+              "b": "s3"
+            },
+            {
+              "op": "product",
+              "a": "bmi",
+              "b": "bp"
+            }
+          ],
+          "score": 59.512290954589844
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Total-to-HDL cholesterol ratio (s1/s4) captures metabolic risk beyond raw levels; may improve RMSE.",
+              "predicted": 0.5,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "s1",
+                  "b": "s4"
+                }
+              ],
+              "cv": 63.99243672688802,
+              "std": 1.8669389620621173,
+              "delta": 1.029926300048821,
+              "kept": true,
+              "seconds": 6.32,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Body mass times blood pressure may capture combined metabolic load that raises diabetes progression beyond bmi and bp alone.",
+              "predicted": 0.5,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "bmi",
+                  "b": "bp"
+                }
+              ],
+              "cv": 63.80792999267578,
+              "std": 2.5944638857420594,
+              "delta": 0.18450673421224195,
+              "kept": true,
+              "seconds": 6.52,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "BMI effect on progression may be nonlinear; squaring bmi lets trees capture convex high-BMI risk.",
+              "predicted": 0.3,
+              "steps": [
+                {
+                  "op": "square",
+                  "a": "bmi",
+                  "b": null
+                }
+              ],
+              "cv": 63.80792999267578,
+              "std": 2.5944638857420594,
+              "delta": -0.0,
+              "kept": false,
+              "seconds": 6.55,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "ratio",
+              "a": "s1",
+              "b": "s4"
+            },
+            {
+              "op": "product",
+              "a": "bmi",
+              "b": "bp"
+            }
+          ],
+          "score": 56.73411560058594
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Interaction of BMI and blood pressure (metabolic load) may explain diabetes progression beyond additive effects.",
+              "predicted": 0.5,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "bmi",
+                  "b": "bp"
+                }
+              ],
+              "cv": 63.24798711140951,
+              "std": 1.4781304604296421,
+              "delta": 1.7743759155273366,
+              "kept": true,
+              "seconds": 6.31,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "LDL-to-HDL ratio (s2/s3) may capture atherogenic lipid balance linked to diabetes progression beyond individual lipid levels.",
+              "predicted": 0.5,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "s2",
+                  "b": "s3"
+                }
+              ],
+              "cv": 63.64317321777344,
+              "std": 1.4256573299195952,
+              "delta": -0.3951861063639299,
+              "kept": false,
+              "seconds": 6.48,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Log serum triglycerides (s5) interacting with BMI may capture obesity-driven lipid load linked to diabetes progression beyond the existing bmi*bp term.",
+              "predicted": 0.5,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "s5",
+                  "b": "bmi"
+                }
+              ],
+              "cv": 62.68536376953125,
+              "std": 0.27197235321496604,
+              "delta": 0.5626233418782576,
+              "kept": true,
+              "seconds": 6.55,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "product",
+              "a": "bmi",
+              "b": "bp"
+            },
+            {
+              "op": "product",
+              "a": "s5",
+              "b": "bmi"
+            }
+          ],
+          "score": 58.83427047729492
+        }
+      },
+      "raw": 56.953651428222656,
+      "test_rows": 89
+    },
+    "california": {
+      "rows": 3000,
+      "columns": [
+        "MedInc",
+        "HouseAge",
+        "AveRooms",
+        "AveBedrms",
+        "Population",
+        "AveOccup",
+        "Latitude",
+        "Longitude"
+      ],
+      "source": "https://scikit-learn.org/stable/modules/generated/sklearn.datasets.fetch_california_housing.html",
+      "metric": "rmse",
+      "sha256": "25e62238fe6ef95b7f6f71846d7231efce7a898b65464c18f2710a3ec4074720",
+      "baseline_cv": 0.5856420000394186,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "Bedroom share of rooms and estimated household count (Population/AveOccup) may capture housing composition and density signals missed by raw averages.",
+              "predicted": 0.004,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "AveBedrms",
+                  "b": "AveRooms"
+                },
+                {
+                  "op": "ratio",
+                  "a": "Population",
+                  "b": "AveOccup"
+                }
+              ],
+              "cv": 0.5867647131284078,
+              "std": 0.03061829961295629,
+              "delta": -0.0011227130889892578,
+              "kept": false,
+              "seconds": 4.42,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Bedroom share of rooms (AveBedrms/AveRooms) captures housing type and crowding, which may shift median house value beyond raw room and bedroom counts.",
+              "predicted": 0.004,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "AveBedrms",
+                  "b": "AveRooms"
+                }
+              ],
+              "cv": 0.5867836475372314,
+              "std": 0.025581117633595118,
+              "delta": -0.00114164749781287,
+              "kept": false,
+              "seconds": 4.41,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Bedroom share of rooms (AveBedrms/AveRooms) may capture home layout and size type, which could sharpen price signal beyond the raw averages.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "AveBedrms",
+                  "b": "AveRooms"
+                }
+              ],
+              "cv": 0.5867836475372314,
+              "std": 0.025581117633595118,
+              "delta": -0.00114164749781287,
+              "kept": false,
+              "seconds": 4.49,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [],
+          "score": 0.5230534672737122
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "Bedroom share (AveBedrms/AveRooms) and income per occupant (MedInc/AveOccup) may capture housing type and affordability beyond raw averages.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "AveBedrms",
+                  "b": "AveRooms"
+                },
+                {
+                  "op": "ratio",
+                  "a": "MedInc",
+                  "b": "AveOccup"
+                }
+              ],
+              "cv": 0.5864941080411276,
+              "std": 0.018339256220214553,
+              "delta": -0.0008521080017089844,
+              "kept": false,
+              "seconds": 4.82,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Latitude minus Longitude may proxy the coastal-inland gradient, which drives housing values beyond the raw coordinates.",
+              "predicted": 0.001,
+              "steps": [
+                {
+                  "op": "difference",
+                  "a": "Latitude",
+                  "b": "Longitude"
+                }
+              ],
+              "cv": 0.5811590353647867,
+              "std": 0.025050730342959657,
+              "delta": 0.004482964674631829,
+              "kept": true,
+              "seconds": 6.3,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Population divided by average occupancy approximates household count, which may capture block-level housing density better than raw population.",
+              "predicted": 0.001,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "Population",
+                  "b": "AveOccup"
+                }
+              ],
+              "cv": 0.5867818593978882,
+              "std": 0.02438648104548876,
+              "delta": -0.005622824033101437,
+              "kept": false,
+              "seconds": 4.86,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "difference",
+              "a": "Latitude",
+              "b": "Longitude"
+            }
+          ],
+          "score": 0.5178118944168091
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Median income has a nonlinear, saturating link to house value; adding MedInc squared and households (Population/AveOccup) may help trees.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "square",
+                  "a": "MedInc",
+                  "b": null
+                },
+                {
+                  "op": "ratio",
+                  "a": "Population",
+                  "b": "AveOccup"
+                }
+              ],
+              "cv": 0.5910922686258951,
+              "std": 0.029186257653998033,
+              "delta": -0.00545026858647657,
+              "kept": false,
+              "seconds": 7.23,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Households proxy Population/AveOccup may capture local density better than raw population for house value.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "Population",
+                  "b": "AveOccup"
+                }
+              ],
+              "cv": 0.5910922686258951,
+              "std": 0.029186257653998033,
+              "delta": -0.00545026858647657,
+              "kept": false,
+              "seconds": 6.67,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Ratio Population/AveOccup approximates household count per block, a density signal the raw columns do not expose directly.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "Population",
+                  "b": "AveOccup"
+                }
+              ],
+              "cv": 0.5910922686258951,
+              "std": 0.029186257653998033,
+              "delta": -0.00545026858647657,
+              "kept": false,
+              "seconds": 6.57,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 0.5230534672737122
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Bedroom share of rooms (AveBedrms/AveRooms) may capture home type and affordability beyond raw counts.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "AveBedrms",
+                  "b": "AveRooms"
+                }
+              ],
+              "cv": 0.5867836475372314,
+              "std": 0.025581117633595118,
+              "delta": -0.00114164749781287,
+              "kept": false,
+              "seconds": 7.03,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Rooms per occupant (AveRooms/AveOccup) may capture living space per person, a crowding signal distinct from the earlier bedroom-share trial.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "AveRooms",
+                  "b": "AveOccup"
+                }
+              ],
+              "cv": 0.5902601083119711,
+              "std": 0.02170838556060206,
+              "delta": -0.00461810827255249,
+              "kept": false,
+              "seconds": 7.49,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Estimated household count (Population/AveOccup) may capture block density and neighborhood scale, which the raw Population column blurs. Untried.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "Population",
+                  "b": "AveOccup"
+                }
+              ],
+              "cv": 0.5910922686258951,
+              "std": 0.029186257653998033,
+              "delta": -0.00545026858647657,
+              "kept": false,
+              "seconds": 7.25,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 0.5230534672737122
+        }
+      },
+      "raw": 0.5230534672737122,
+      "test_rows": 600
+    },
+    "balance": {
+      "rows": 625,
+      "columns": [
+        "left_weight",
+        "left_distance",
+        "right_weight",
+        "right_distance"
+      ],
+      "source": "https://www.openml.org/d/11",
+      "metric": "accuracy",
+      "sha256": "fcdc149c2bcb8c97ae006b542cac37bd783b6ea75e3671af04a35c8799825086",
+      "baseline_cv": 0.8539787894091336,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "Balance class follows torque: left_weight*left_distance minus right_weight*right_distance gives the tilt sign directly, which trees struggle to learn from raw inputs.",
+              "predicted": 0.06,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "left_weight",
+                  "b": "left_distance"
+                },
+                {
+                  "op": "product",
+                  "a": "right_weight",
+                  "b": "right_distance"
+                },
+                {
+                  "op": "difference",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.14602121059086637,
+              "kept": true,
+              "seconds": 4.9,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Balance class follows torque comparison; the left-to-right torque ratio adds a relative-balance signal beyond the existing difference feature.",
+              "predicted": 0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 4.7,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Add torque ratio af_1/af_2 as a side-balance signal. Incumbent already scores 1.0 CV, so a tie is likely.",
+              "predicted": 0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 4.75,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "product",
+              "a": "left_weight",
+              "b": "left_distance"
+            },
+            {
+              "op": "product",
+              "a": "right_weight",
+              "b": "right_distance"
+            },
+            {
+              "op": "difference",
+              "a": "af_1",
+              "b": "af_2"
+            }
+          ],
+          "score": 1.0
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "Balance class follows torque comparison; left and right torque (weight*distance) plus their difference should split classes directly.",
+              "predicted": 0.08,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "left_weight",
+                  "b": "left_distance"
+                },
+                {
+                  "op": "product",
+                  "a": "right_weight",
+                  "b": "right_distance"
+                },
+                {
+                  "op": "difference",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.14602121059086637,
+              "kept": true,
+              "seconds": 4.56,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Balance class depends on which torque side is larger; the left/right torque ratio is scale-invariant and may sharpen the split beyond the difference.",
+              "predicted": 0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 4.22,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Torque imbalance magnitude, |left torque - right torque|, may flag near-balanced cases; incumbent already perfect, so tie likely.",
+              "predicted": 0,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 5.36,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "product",
+              "a": "left_weight",
+              "b": "left_distance"
+            },
+            {
+              "op": "product",
+              "a": "right_weight",
+              "b": "right_distance"
+            },
+            {
+              "op": "difference",
+              "a": "af_1",
+              "b": "af_2"
+            }
+          ],
+          "score": 1.0
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Balance scale tips by torque: left_weight*left_distance vs right_weight*right_distance. Add both torques and their difference.",
+              "predicted": 0.08,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "left_weight",
+                  "b": "left_distance"
+                },
+                {
+                  "op": "product",
+                  "a": "right_weight",
+                  "b": "right_distance"
+                },
+                {
+                  "op": "difference",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.14602121059086637,
+              "kept": true,
+              "seconds": 6.6,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Torque balance: absolute difference of left and right torques signals imbalance magnitude; a tie is expected.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 6.13,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Balance scale: add absolute torque imbalance |af_1 - af_2| as a magnitude feature for the side decision.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 5.97,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "product",
+              "a": "left_weight",
+              "b": "left_distance"
+            },
+            {
+              "op": "product",
+              "a": "right_weight",
+              "b": "right_distance"
+            },
+            {
+              "op": "difference",
+              "a": "af_1",
+              "b": "af_2"
+            }
+          ],
+          "score": 1.0
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Balance scale class depends on torque: left_weight*left_distance vs right_weight*right_distance. Add both torques and their difference.",
+              "predicted": 0.1,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "left_weight",
+                  "b": "left_distance"
+                },
+                {
+                  "op": "product",
+                  "a": "right_weight",
+                  "b": "right_distance"
+                },
+                {
+                  "op": "difference",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.14602121059086637,
+              "kept": true,
+              "seconds": 6.48,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Torque imbalance magnitude: abs_diff of left and right torques may help separate balanced cases. Likely tie at perfect CV.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 6.15,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Torque ratio left/right (af_1 / af_2) may flag which side dominates; incumbent already perfect, so a tie is likely.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 1.0,
+              "std": 0.0,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 6.21,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "product",
+              "a": "left_weight",
+              "b": "left_distance"
+            },
+            {
+              "op": "product",
+              "a": "right_weight",
+              "b": "right_distance"
+            },
+            {
+              "op": "difference",
+              "a": "af_1",
+              "b": "af_2"
+            }
+          ],
+          "score": 1.0
+        }
+      },
+      "raw": 0.848,
+      "test_rows": 125
+    },
+    "banknote": {
+      "rows": 1372,
+      "columns": [
+        "V1",
+        "V2",
+        "V3",
+        "V4"
+      ],
+      "source": "https://www.openml.org/d/1462",
+      "metric": "accuracy",
+      "sha256": "87982e488585ebbad9ab036af2930033a89b86694192050080a1cc3d421e8fb3",
+      "baseline_cv": 0.9890685430546199,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "Forged notes shift the balance between wavelet variance (V1) and skewness (V2); their absolute gap should sharpen the class boundary.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "V1",
+                  "b": "V2"
+                }
+              ],
+              "cv": 0.985423060608329,
+              "std": 0.006432894987664148,
+              "delta": -0.0036454824462909263,
+              "kept": false,
+              "seconds": 4.41,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Variance-to-skewness contrast and skew-kurtosis gap may separate forged notes more sharply than raw wavelet moments alone.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V1",
+                  "b": "V2"
+                },
+                {
+                  "op": "abs_diff",
+                  "a": "V3",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.9927115303041645,
+              "std": 0.003404368387085327,
+              "delta": 0.0036429872495445936,
+              "kept": true,
+              "seconds": 4.43,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Squared skewness (V2) and the V3\u00d7V4 interaction may capture non-Gaussian distortion in forged notes' wavelet statistics beyond the existing ratio and abs_diff features.",
+              "predicted": 0.001,
+              "steps": [
+                {
+                  "op": "square",
+                  "a": "V2",
+                  "b": null
+                },
+                {
+                  "op": "product",
+                  "a": "V3",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.9927115303041645,
+              "std": 0.003404368387085327,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 5.14,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "ratio",
+              "a": "V1",
+              "b": "V2"
+            },
+            {
+              "op": "abs_diff",
+              "a": "V3",
+              "b": "V4"
+            }
+          ],
+          "score": 0.9927272727272727
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "Skewness-to-variance ratio (V2/V1) may expose class separation in wavelet statistics beyond the raw features; SHAP shows V1 and V2 dominate.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V2",
+                  "b": "V1"
+                }
+              ],
+              "cv": 0.989979289867006,
+              "std": 0.006812737990227816,
+              "delta": 0.0009107468123861207,
+              "kept": true,
+              "seconds": 4.54,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Curtosis-to-skewness ratio (V4/V3) may capture distribution shape independent of scale, complementing the kept V2/V1 feature. V3 and V4 are unexplored.",
+              "predicted": 0.001,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V4",
+                  "b": "V3"
+                }
+              ],
+              "cv": 0.989979289867006,
+              "std": 0.006812737990227816,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 5.57,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Absolute variance-curtosis gap (V1 vs V3) may separate forgery classes; V4 entropy scaled by the kept skewness ratio af_1 may add minor signal.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "V1",
+                  "b": "V3"
+                },
+                {
+                  "op": "product",
+                  "a": "af_1",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.989979289867006,
+              "std": 0.006812737990227816,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 6.06,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "ratio",
+              "a": "V2",
+              "b": "V1"
+            }
+          ],
+          "score": 0.9854545454545455
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Ratio of skewness to curtosis (V2/V3) may capture distribution shape separating genuine from forged notes.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V2",
+                  "b": "V3"
+                }
+              ],
+              "cv": 0.9936222771165507,
+              "std": 0.003405035844150809,
+              "delta": 0.004553734061930825,
+              "kept": true,
+              "seconds": 5.94,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Skewness-curtosis interaction (V3*V4) may capture non-Gaussian shape separating genuine from forged notes.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "V3",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.995443770741323,
+              "std": 0.004642938309426705,
+              "delta": 0.0018214936247722413,
+              "kept": true,
+              "seconds": 6.8,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Squared wavelet variance V1 may add a nonlinear magnitude signal separating genuine from forged notes beyond the current ratio and product features.",
+              "predicted": 0.001,
+              "steps": [
+                {
+                  "op": "square",
+                  "a": "V1",
+                  "b": null
+                }
+              ],
+              "cv": 0.995443770741323,
+              "std": 0.004642938309426705,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 6.71,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "ratio",
+              "a": "V2",
+              "b": "V3"
+            },
+            {
+              "op": "product",
+              "a": "V3",
+              "b": "V4"
+            }
+          ],
+          "score": 0.9963636363636363
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Interaction of top-SHAP variance V1 and skewness V2 may separate genuine from forged notes better than either alone.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "V1",
+                  "b": "V2"
+                }
+              ],
+              "cv": 0.9918007834917782,
+              "std": 0.003860442740814358,
+              "delta": 0.002732240437158362,
+              "kept": true,
+              "seconds": 6.58,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Unexplored V3 (curtosis) and V4 (entropy) may jointly flag forgeries; their product captures shape-texture interaction beyond the current V1*V2 feature.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "V3",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.9918007834917782,
+              "std": 0.003860442740814358,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 6.57,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Ratio of variance V1 to curtosis V3 may normalize spread against peakedness, separating genuine from forged notes beyond V1*V2.",
+              "predicted": 0.001,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V1",
+                  "b": "V3"
+                }
+              ],
+              "cv": 0.9918007834917782,
+              "std": 0.003860442740814358,
+              "delta": 0.0,
+              "kept": false,
+              "seconds": 7.14,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "product",
+              "a": "V1",
+              "b": "V2"
+            }
+          ],
+          "score": 0.9854545454545455
+        }
+      },
+      "raw": 0.9890909090909091,
+      "test_rows": 275
+    },
+    "transfusion": {
+      "rows": 748,
+      "columns": [
+        "V1",
+        "V2",
+        "V3",
+        "V4"
+      ],
+      "source": "https://www.openml.org/d/1464",
+      "metric": "accuracy",
+      "sha256": "1fb5692e25b365d69fa17e5af8c765cb6ba711333d55ea51f1c627d49c3a2746",
+      "baseline_cv": 0.7742294807370184,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "Donation rate (frequency per month of tenure) captures engagement intensity beyond raw frequency and time.",
+              "predicted": 0.004,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V2",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.7725460636515913,
+              "std": 0.014820874262451881,
+              "delta": -0.0016834170854270747,
+              "kept": false,
+              "seconds": 4.31,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Normalizing frequency and recency by tenure (V4) may expose engagement intensity and recent-activity fraction better than raw counts, aiding donor return prediction.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V2",
+                  "b": "V4"
+                },
+                {
+                  "op": "ratio",
+                  "a": "V1",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.7675041876046901,
+              "std": 0.027096358799184213,
+              "delta": -0.0067252931323282805,
+              "kept": false,
+              "seconds": 5.48,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Donation rate (frequency/tenure) and recency fraction (recency/tenure) capture engagement intensity beyond raw counts, helping tree splits.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V2",
+                  "b": "V4"
+                },
+                {
+                  "op": "ratio",
+                  "a": "V1",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.7675041876046901,
+              "std": 0.027096358799184213,
+              "delta": -0.0067252931323282805,
+              "kept": false,
+              "seconds": 5.1,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [],
+          "score": 0.7866666666666666
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "V1 and V2 are the top SHAP features; their ratio may capture a relative-magnitude signal that axis-aligned trees cannot split on directly.",
+              "predicted": 0.004,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V1",
+                  "b": "V2"
+                }
+              ],
+              "cv": 0.7558123953098828,
+              "std": 0.023703872633553367,
+              "delta": -0.018417085427135604,
+              "kept": false,
+              "seconds": 4.48,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "V4 may modulate V2's effect (e.g., rate-like interaction), which axis-aligned trees struggle to model without an explicit product term.",
+              "predicted": 0.004,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "V2",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.7658710217755443,
+              "std": 0.02347158966097075,
+              "delta": -0.008358458961474025,
+              "kept": false,
+              "seconds": 4.26,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "V1 and V4 have separate effects; their difference may capture a relative-level signal that axis-aligned trees cannot split on directly.",
+              "predicted": 0.0,
+              "steps": [
+                {
+                  "op": "difference",
+                  "a": "V1",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.764212730318258,
+              "std": 0.004140590355850191,
+              "delta": -0.010016750418760378,
+              "kept": false,
+              "seconds": 4.41,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [],
+          "score": 0.7866666666666666
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Donation rate: frequency (V2) divided by months since first donation (V4) may capture donor engagement better than raw counts.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V2",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.7725460636515913,
+              "std": 0.014820874262451881,
+              "delta": -0.0016834170854270747,
+              "kept": false,
+              "seconds": 6.32,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Donation rate: frequency per month of tenure (V2/V4) should capture donor engagement better than raw counts.",
+              "predicted": 0.004,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V2",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.7725460636515913,
+              "std": 0.014820874262451881,
+              "delta": -0.0016834170854270747,
+              "kept": false,
+              "seconds": 6.74,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Recency relative to donor tenure: V1/V4 ratio may capture donation regularity better than raw recency or time alone.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V1",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.7558458961474036,
+              "std": 0.012654628200016666,
+              "delta": -0.018383584589614754,
+              "kept": false,
+              "seconds": 6.25,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 0.7866666666666666
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Recency relative to tenure (V1/V4) captures donation regularity better than either raw column alone.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V1",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.7558458961474036,
+              "std": 0.012654628200016666,
+              "delta": -0.018383584589614754,
+              "kept": false,
+              "seconds": 6.57,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Gap between first donation (V4) and last donation (V1) gives active donating span, which may separate loyal donors from lapsed ones better than raw recency or tenure.",
+              "predicted": 0.005,
+              "steps": [
+                {
+                  "op": "difference",
+                  "a": "V4",
+                  "b": "V1"
+                }
+              ],
+              "cv": 0.7658877721943048,
+              "std": 0.0021453945241508695,
+              "delta": -0.008341708542713544,
+              "kept": false,
+              "seconds": 7.23,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Donation rate (frequency V2 over tenure V4) captures donors' average visit cadence, which differs from the failed recency/tenure ratio and is unexplored.",
+              "predicted": 0.004,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "V2",
+                  "b": "V4"
+                }
+              ],
+              "cv": 0.7725460636515913,
+              "std": 0.014820874262451881,
+              "delta": -0.0016834170854270747,
+              "kept": false,
+              "seconds": 7.16,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 0.7866666666666666
+        }
+      },
+      "raw": 0.7866666666666666,
+      "test_rows": 150
+    },
+    "concrete": {
+      "rows": 1030,
+      "columns": [
+        "cement",
+        "blast_furnace_slag",
+        "fly_ash",
+        "water",
+        "superplasticizer",
+        "coarse_aggregate",
+        "fine_aggregate",
+        "age"
+      ],
+      "source": "https://www.openml.org/d/44959",
+      "metric": "rmse",
+      "sha256": "c0ac88cbae253b85233fca741c6c637208cd55a285326762c5f84a43dd374516",
+      "baseline_cv": 5.521470387776692,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "Water-to-cement ratio is the dominant strength driver; an explicit w/c ratio lets trees split on it directly, reducing RMSE.",
+              "predicted": 0.4,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "water",
+                  "b": "cement"
+                }
+              ],
+              "cv": 5.555330753326416,
+              "std": 0.5062970100598279,
+              "delta": -0.0338603655497236,
+              "kept": false,
+              "seconds": 5.99,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Abrams' law: compressive strength falls with water/cement ratio, and age gains are roughly logarithmic, so adding w/c ratio and log age should help trees.",
+              "predicted": 0.25,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "water",
+                  "b": "cement"
+                },
+                {
+                  "op": "log_abs",
+                  "a": "age",
+                  "b": null
+                }
+              ],
+              "cv": 5.555330753326416,
+              "std": 0.5062970100598279,
+              "delta": -0.0338603655497236,
+              "kept": false,
+              "seconds": 5.09,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Abrams' law: strength falls with water/cement ratio; log age captures diminishing strength gains over curing time.",
+              "predicted": 0.2,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "water",
+                  "b": "cement"
+                },
+                {
+                  "op": "log_abs",
+                  "a": "age",
+                  "b": null
+                }
+              ],
+              "cv": 5.555330753326416,
+              "std": 0.5062970100598279,
+              "delta": -0.0338603655497236,
+              "kept": false,
+              "seconds": 4.81,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [],
+          "score": 4.415252685546875
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "Abrams' law: strength falls with water/cement ratio, so w/c as a ratio feature should improve RMSE.",
+              "predicted": 0.3,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "water",
+                  "b": "cement"
+                },
+                {
+                  "op": "log_abs",
+                  "a": "age",
+                  "b": null
+                }
+              ],
+              "cv": 5.555330753326416,
+              "std": 0.5062970100598279,
+              "delta": -0.0338603655497236,
+              "kept": false,
+              "seconds": 4.16,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Strength gain comes from cement hydrating over time, so a cement x age product should capture this joint effect better than the additive raw terms.",
+              "predicted": 0.1,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "cement",
+                  "b": "age"
+                }
+              ],
+              "cv": 5.37639315923055,
+              "std": 0.26481260081321994,
+              "delta": 0.14507722854614258,
+              "kept": true,
+              "seconds": 5.79,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Superplasticizer dosage relative to cement sets workability and effective water demand; normalizing it by cement may sharpen the signal beyond the raw dosage.",
+              "predicted": 0.03,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "superplasticizer",
+                  "b": "cement"
+                }
+              ],
+              "cv": 5.386434237162272,
+              "std": 0.34575654628888974,
+              "delta": -0.010041077931722597,
+              "kept": false,
+              "seconds": 5.63,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "product",
+              "a": "cement",
+              "b": "age"
+            }
+          ],
+          "score": 4.55709171295166
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Water-to-cement ratio (Abrams law) drives concrete strength; ratio feature should help trees.",
+              "predicted": 0.2,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "water",
+                  "b": "cement"
+                }
+              ],
+              "cv": 5.555330753326416,
+              "std": 0.5062970100598279,
+              "delta": -0.0338603655497236,
+              "kept": false,
+              "seconds": 5.91,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Water-to-cement ratio drives concrete strength (Abrams' law); ratio feature should help trees.",
+              "predicted": 0.2,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "water",
+                  "b": "cement"
+                }
+              ],
+              "cv": 5.555330753326416,
+              "std": 0.5062970100598279,
+              "delta": -0.0338603655497236,
+              "kept": false,
+              "seconds": 5.96,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Water-to-cement ratio governs concrete strength (Abrams' law), so a water/cement ratio should help the trees.",
+              "predicted": 0.2,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "water",
+                  "b": "cement"
+                }
+              ],
+              "cv": 5.555330753326416,
+              "std": 0.5062970100598279,
+              "delta": -0.0338603655497236,
+              "kept": false,
+              "seconds": 5.94,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [],
+          "score": 4.415252685546875
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Water-to-cement ratio is a known driver of concrete strength (Abrams' law); a ratio may be easier for trees than raw water and cement.",
+              "predicted": 0.3,
+              "steps": [
+                {
+                  "op": "ratio",
+                  "a": "water",
+                  "b": "cement"
+                }
+              ],
+              "cv": 5.555330753326416,
+              "std": 0.5062970100598279,
+              "delta": -0.0338603655497236,
+              "kept": false,
+              "seconds": 6.0,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Total binder (cement + blast slag + fly ash) summarizes the cementitious content driving strength; a sum may help trees beyond the individual components.",
+              "predicted": 0.05,
+              "steps": [
+                {
+                  "op": "sum",
+                  "a": "cement",
+                  "b": "blast_furnace_slag"
+                },
+                {
+                  "op": "sum",
+                  "a": "af_1",
+                  "b": "fly_ash"
+                }
+              ],
+              "cv": 5.180428187052409,
+              "std": 0.41613476418831774,
+              "delta": 0.34104220072428326,
+              "kept": true,
+              "seconds": 7.1,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Cement content times curing age captures maturity-driven strength gain; a product may help trees beyond separate cement and age splits.",
+              "predicted": 0.05,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "cement",
+                  "b": "age"
+                }
+              ],
+              "cv": 5.44857931137085,
+              "std": 0.5739375870740768,
+              "delta": -0.26815112431844046,
+              "kept": false,
+              "seconds": 6.68,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "sum",
+              "a": "cement",
+              "b": "blast_furnace_slag"
+            },
+            {
+              "op": "sum",
+              "a": "af_1",
+              "b": "fly_ash"
+            }
+          ],
+          "score": 4.5977067947387695
+        }
+      },
+      "raw": 4.415252685546875,
+      "test_rows": 206
+    },
+    "jungle": {
+      "rows": 3000,
+      "columns": [
+        "white_piece0_strength",
+        "white_piece0_file",
+        "white_piece0_rank",
+        "black_piece0_strength",
+        "black_piece0_file",
+        "black_piece0_rank"
+      ],
+      "source": "https://www.openml.org/d/41027",
+      "metric": "accuracy",
+      "sha256": "fe2e9d7fd2c0f2fea30b5a284c1e3d811f6252bd000b593e1129ead94bc7c153",
+      "baseline_cv": 0.8075,
+      "arms": {
+        "loop-off": {
+          "trials": [
+            {
+              "text": "Piece separation: file and rank gaps plus Manhattan distance between the two pieces should help predict outcome, since proximity drives strength-based interactions.",
+              "predicted": 0.01,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "white_piece0_file",
+                  "b": "black_piece0_file"
+                },
+                {
+                  "op": "abs_diff",
+                  "a": "white_piece0_rank",
+                  "b": "black_piece0_rank"
+                },
+                {
+                  "op": "sum",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 0.8262499999999999,
+              "std": 0.02084166500066632,
+              "delta": 0.018749999999999933,
+              "kept": true,
+              "seconds": 5.88,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Signed strength gap scaled by piece-pair proximity (af_3) captures local material threat better than distance alone.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "difference",
+                  "a": "white_piece0_strength",
+                  "b": "black_piece0_strength"
+                },
+                {
+                  "op": "product",
+                  "a": "af_4",
+                  "b": "af_3"
+                }
+              ],
+              "cv": 0.8408333333333333,
+              "std": 0.009483172230617521,
+              "delta": 0.014583333333333393,
+              "kept": true,
+              "seconds": 6.68,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Diagonal alignment cue: file gap minus rank gap is zero when the pieces share a diagonal, a key attack signal.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "difference",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 0.8412499999999999,
+              "std": 0.01503468212722395,
+              "delta": 0.0004166666666666208,
+              "kept": true,
+              "seconds": 6.94,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "abs_diff",
+              "a": "white_piece0_file",
+              "b": "black_piece0_file"
+            },
+            {
+              "op": "abs_diff",
+              "a": "white_piece0_rank",
+              "b": "black_piece0_rank"
+            },
+            {
+              "op": "sum",
+              "a": "af_1",
+              "b": "af_2"
+            },
+            {
+              "op": "difference",
+              "a": "white_piece0_strength",
+              "b": "black_piece0_strength"
+            },
+            {
+              "op": "product",
+              "a": "af_4",
+              "b": "af_3"
+            },
+            {
+              "op": "difference",
+              "a": "af_1",
+              "b": "af_2"
+            }
+          ],
+          "score": 0.87
+        },
+        "loop-on": {
+          "trials": [
+            {
+              "text": "Rank and file gaps between the white and black key pieces capture their distance, which should help separate outcome classes beyond raw coordinates.",
+              "predicted": 0.004,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "white_piece0_rank",
+                  "b": "black_piece0_rank"
+                },
+                {
+                  "op": "abs_diff",
+                  "a": "white_piece0_file",
+                  "b": "black_piece0_file"
+                }
+              ],
+              "cv": 0.8108333333333334,
+              "std": 0.012923385349392351,
+              "delta": 0.0033333333333334103,
+              "kept": true,
+              "seconds": 5.32,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Signed strength difference between the white and black key pieces captures material balance, which may indicate the favored side beyond the rank and file gaps.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "difference",
+                  "a": "white_piece0_strength",
+                  "b": "black_piece0_strength"
+                }
+              ],
+              "cv": 0.8091666666666667,
+              "std": 0.009260879487872018,
+              "delta": -0.0016666666666667052,
+              "kept": false,
+              "seconds": 4.99,
+              "attempts": 1,
+              "calls": []
+            },
+            {
+              "text": "Manhattan distance (sum of rank and file gaps) between the key pieces approximates total separation in moves, giving the trees one combined distance signal beyond the two separate gaps.",
+              "predicted": 0.001,
+              "steps": [
+                {
+                  "op": "sum",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 0.8262499999999999,
+              "std": 0.02084166500066632,
+              "delta": 0.015416666666666523,
+              "kept": true,
+              "seconds": 6.99,
+              "attempts": 1,
+              "calls": []
+            }
+          ],
+          "recipe": [
+            {
+              "op": "abs_diff",
+              "a": "white_piece0_rank",
+              "b": "black_piece0_rank"
+            },
+            {
+              "op": "abs_diff",
+              "a": "white_piece0_file",
+              "b": "black_piece0_file"
+            },
+            {
+              "op": "sum",
+              "a": "af_1",
+              "b": "af_2"
+            }
+          ],
+          "score": 0.8683333333333333
+        },
+        "tools-off": {
+          "trials": [
+            {
+              "text": "Piece-to-piece distance: rank and file gaps between white and black piece may signal attack range and capture likelihood.",
+              "predicted": 0.01,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "white_piece0_rank",
+                  "b": "black_piece0_rank"
+                },
+                {
+                  "op": "abs_diff",
+                  "a": "white_piece0_file",
+                  "b": "black_piece0_file"
+                }
+              ],
+              "cv": 0.8108333333333334,
+              "std": 0.012923385349392351,
+              "delta": 0.0033333333333334103,
+              "kept": true,
+              "seconds": 7.47,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Product of rank and file distances: zero on same rank/file (rook lines), equal on diagonals (bishop), capturing piece-move geometry.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "product",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 0.8075,
+              "std": 0.015712256362470662,
+              "delta": -0.0033333333333334103,
+              "kept": false,
+              "seconds": 8.32,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Manhattan distance between the two pieces (rank gap + file gap) may capture attack reach better than the separate gaps.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "sum",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 0.8262499999999999,
+              "std": 0.02084166500066632,
+              "delta": 0.015416666666666523,
+              "kept": true,
+              "seconds": 7.68,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "abs_diff",
+              "a": "white_piece0_rank",
+              "b": "black_piece0_rank"
+            },
+            {
+              "op": "abs_diff",
+              "a": "white_piece0_file",
+              "b": "black_piece0_file"
+            },
+            {
+              "op": "sum",
+              "a": "af_1",
+              "b": "af_2"
+            }
+          ],
+          "score": 0.8683333333333333
+        },
+        "tools-on": {
+          "trials": [
+            {
+              "text": "Piece-pair geometry: absolute rank and file gaps between white and black piece capture attack/distance relations.",
+              "predicted": 0.01,
+              "steps": [
+                {
+                  "op": "abs_diff",
+                  "a": "white_piece0_rank",
+                  "b": "black_piece0_rank"
+                },
+                {
+                  "op": "abs_diff",
+                  "a": "white_piece0_file",
+                  "b": "black_piece0_file"
+                }
+              ],
+              "cv": 0.8108333333333334,
+              "std": 0.012923385349392351,
+              "delta": 0.0033333333333334103,
+              "kept": true,
+              "seconds": 7.34,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Piece strength gap: signed strength difference between white and black piece0 indicates which side holds the stronger piece, a relation not yet captured by geometry features.",
+              "predicted": 0.003,
+              "steps": [
+                {
+                  "op": "difference",
+                  "a": "white_piece0_strength",
+                  "b": "black_piece0_strength"
+                }
+              ],
+              "cv": 0.8091666666666667,
+              "std": 0.009260879487872018,
+              "delta": -0.0016666666666667052,
+              "kept": false,
+              "seconds": 7.09,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "run_experiment"
+              ]
+            },
+            {
+              "text": "Manhattan distance: the sum of the rank and file gaps (af_1 + af_2) captures total board separation in one feature, which trees struggle to form from two splits.",
+              "predicted": 0.002,
+              "steps": [
+                {
+                  "op": "sum",
+                  "a": "af_1",
+                  "b": "af_2"
+                }
+              ],
+              "cv": 0.8262499999999999,
+              "std": 0.02084166500066632,
+              "delta": 0.015416666666666523,
+              "kept": true,
+              "seconds": 7.7,
+              "attempts": 1,
+              "calls": [
+                "get_status",
+                "inspect_memory",
+                "propose_hypothesis",
+                "query_data",
+                "run_experiment"
+              ]
+            }
+          ],
+          "recipe": [
+            {
+              "op": "abs_diff",
+              "a": "white_piece0_rank",
+              "b": "black_piece0_rank"
+            },
+            {
+              "op": "abs_diff",
+              "a": "white_piece0_file",
+              "b": "black_piece0_file"
+            },
+            {
+              "op": "sum",
+              "a": "af_1",
+              "b": "af_2"
+            }
+          ],
+          "score": 0.8683333333333333
+        }
+      },
+      "raw": 0.8383333333333334,
+      "test_rows": 600
+    }
+  }
+}
